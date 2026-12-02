@@ -1125,7 +1125,7 @@ class MeshMainViewModel(
                     _availableUpdate.value = release
                     onResult(true, "Найдено обновление: ${release.tagName}")
                 } else {
-                    onResult(false, "У вас установлена последняя версия")
+                    onResult(false, "У вас последняя версия")
                 }
             } catch (e: Exception) {
                 _isCheckingUpdate.value = false
