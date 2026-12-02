@@ -567,7 +567,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Text(
-                        text = "Основной средний балл и рейтинг учащегося подтягиваются напрямую с серверов МЭШ.\n\nИз-за особенностей инфраструктуры МЭШ эти данные обновляются централизованно достаточно редко и нестабильно (как правило, один раз в сутки ночью). Свежие оценки, выставленные учителями в течение дня, учитываются сервером с задержкой.",
+                        text = "Средний балл рассчитывается по оценкам из Дневник.ру за выбранный период. Свежие оценки, выставленные учителями в течение дня, могут появляться с задержкой.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
