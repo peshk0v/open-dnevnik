@@ -19,8 +19,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 import java.util.Locale
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import ru.mesh.expressive.MeshApplication
 import ru.mesh.expressive.util.CollegeScheduleUtils
+import ru.mesh.expressive.data.dnevnik.DnevnikApiError
+import ru.mesh.expressive.data.dnevnik.DnevnikHomeworkRepository
+import ru.mesh.expressive.data.dnevnik.DnevnikMarksRepository
+import ru.mesh.expressive.data.dnevnik.DnevnikScheduleRepository
 import ru.mesh.expressive.data.local.CookieRefresh
 import ru.mesh.expressive.data.local.SessionManager
 import ru.mesh.expressive.data.model.*
@@ -32,12 +39,9 @@ import ru.mesh.expressive.data.remote.StudentCardDTO
 import ru.mesh.expressive.data.remote.StudentCardQrDTO
 import ru.mesh.expressive.data.repository.AutoCompleteResult
 import ru.mesh.expressive.data.repository.MeshRepository
-import ru.mesh.expressive.data.repository.MoskvenokException
-import ru.mesh.expressive.data.repository.MoskvenokRepository
-import ru.mesh.expressive.data.repository.MoskvenokUiState
 
 enum class MainTab {
-    DASHBOARD, SCHEDULE, HOMEWORK, MARKS, EXAMS, GIFTS, RATING, CLASSMATES, CIRCLES, SOFT_SKILLS, WORKBOOK, ATTENDANCE, MEALS, MOSKVENOK, PORTFOLIO, GRADEBOOK, STUDENT_CARD, EVENTS_FEED, SETTINGS, AUTH
+    DASHBOARD, SCHEDULE, HOMEWORK, MARKS, SETTINGS, AUTH
 }
 
 enum class DashboardDay {
@@ -76,14 +80,15 @@ class MeshMainViewModel(
     fun resolveStartTab(): MainTab {
         val saved = try { MainTab.valueOf(sessionManager.startTab) } catch (_: Exception) { MainTab.DASHBOARD }
         if (saved == MainTab.AUTH) return MainTab.DASHBOARD
-        if (!RegionRegistry.currentRegion.isCollege && (saved == MainTab.GRADEBOOK || saved == MainTab.STUDENT_CARD)) {
-            return MainTab.DASHBOARD
-        }
         return saved
     }
 
     private val _currentTab = MutableStateFlow(
-        if (sessionManager.isLoggedIn) resolveStartTab() else MainTab.AUTH
+        when {
+            sessionManager.isLoggedIn -> resolveStartTab()
+            sessionManager.isDnevnikLoggedIn -> MainTab.DASHBOARD
+            else -> MainTab.AUTH
+        }
     )
     val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
 
@@ -128,20 +133,12 @@ class MeshMainViewModel(
 
     private val gitHubUpdateManager = GitHubUpdateManager()
 
-    private val moskvenokRepository: MoskvenokRepository? by lazy {
-        MeshApplication.appContext?.let { MoskvenokRepository(it, sessionManager) }
-    }
-
-    private val _moskvenokState = MutableStateFlow(MoskvenokUiState())
-    val moskvenokState: StateFlow<MoskvenokUiState> = _moskvenokState.asStateFlow()
-
     private val _cookieSessionLogin = MutableStateFlow(sessionManager.resolveCookieSessionLogin())
     val cookieSessionLogin: StateFlow<Boolean> = _cookieSessionLogin.asStateFlow()
 
     private fun setCookieSessionLogin(value: Boolean) {
         sessionManager.cookieSessionLogin = value
         _cookieSessionLogin.value = value
-        if (!value) _moskvenokState.value = MoskvenokUiState()
     }
 
     private val _isAutoUpdatesAndCounterEnabled = MutableStateFlow(sessionManager.isAutoUpdatesAndCounterEnabled)
@@ -204,26 +201,17 @@ class MeshMainViewModel(
     private val _cardOpacity = MutableStateFlow(sessionManager.cardOpacity)
     val cardOpacity: StateFlow<Float> = _cardOpacity.asStateFlow()
 
-    val isCollegeRegion: StateFlow<Boolean> = RegionRegistry.activeRegionFlow
-        .map { it.isCollege }
+    private val _isCollegeRegion = MutableStateFlow(sessionManager.dnevnikIsCollege)
+    val isCollegeRegion: StateFlow<Boolean> = _isCollegeRegion.asStateFlow()
+
+    private val _rawDockTabs = MutableStateFlow(parseDockTabs(sessionManager.dockTabsOrder))
+    val dockTabs: StateFlow<List<MainTab>> = _rawDockTabs
+        .map { tabs -> if (tabs.size >= 2) tabs else DEFAULT_DOCK_TABS }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = RegionRegistry.currentRegion.isCollege
+            initialValue = parseDockTabs(sessionManager.dockTabsOrder)
         )
-
-    private val _rawDockTabs = MutableStateFlow(parseDockTabs(sessionManager.dockTabsOrder))
-    val dockTabs: StateFlow<List<MainTab>> = combine(_rawDockTabs, isCollegeRegion) { tabs, isCollege ->
-        val filtered = if (isCollege) tabs else tabs.filter { it != MainTab.GRADEBOOK && it != MainTab.STUDENT_CARD }
-        if (filtered.size >= 2) filtered else DEFAULT_DOCK_TABS
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = parseDockTabs(sessionManager.dockTabsOrder).let { tabs ->
-            if (RegionRegistry.currentRegion.isCollege) tabs
-            else tabs.filter { it != MainTab.GRADEBOOK && it != MainTab.STUDENT_CARD }.takeIf { it.size >= 2 } ?: DEFAULT_DOCK_TABS
-        }
-    )
 
     private val _drawerVisibleTabs = MutableStateFlow(parseDrawerVisibleTabs(sessionManager.drawerVisibleTabs))
     val drawerVisibleTabs: StateFlow<Set<MainTab>> = _drawerVisibleTabs.asStateFlow()
@@ -239,8 +227,8 @@ class MeshMainViewModel(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = parseDashboardBlocks(sessionManager.dashboardBlocksOrder)?.filter {
-            RegionRegistry.currentRegion.isCollege || !it.collegeOnly
-        } ?: DashboardBlockType.defaultOrder(RegionRegistry.currentRegion.isCollege)
+            sessionManager.dnevnikIsCollege || !it.collegeOnly
+        } ?: DashboardBlockType.defaultOrder(sessionManager.dnevnikIsCollege)
     )
 
     val isDashboardLayoutModified: StateFlow<Boolean> = combine(_rawDashboardBlocks, isCollegeRegion) { custom, isCollege ->
@@ -407,7 +395,7 @@ class MeshMainViewModel(
         _customClubs.value = updated
     }
 
-    fun isCollegeModeActive(): Boolean = isCollegeRegion.value || sessionManager.epguIsCollege
+    fun isCollegeModeActive(): Boolean = isCollegeRegion.value
 
     private val _ratingPeriodMode = MutableStateFlow(RatingPeriodMode.YEAR)
     val ratingPeriodMode: StateFlow<RatingPeriodMode> = _ratingPeriodMode.asStateFlow()
@@ -415,13 +403,92 @@ class MeshMainViewModel(
     private val _semesterAcademicRanks = MutableStateFlow<List<AcademicClassRankItem>>(emptyList())
     val semesterAcademicRanks: StateFlow<List<AcademicClassRankItem>> = _semesterAcademicRanks.asStateFlow()
 
-    val studentProfile: StateFlow<StudentProfile> = repository.studentProfile
-    val weekSchedule: StateFlow<Map<String, List<LessonScheduleItem>>> = repository.weekSchedule
-    val scheduleToday: StateFlow<List<LessonScheduleItem>> = repository.scheduleToday
-    val scheduleTomorrow: StateFlow<List<LessonScheduleItem>> = repository.scheduleTomorrow
-    val homeworkList: StateFlow<List<HomeworkItem>> = repository.homeworkList
-    val subjectSummaries: StateFlow<List<SubjectSummary>> = repository.subjectSummaries
-    val recentMarks: StateFlow<List<MarkItem>> = repository.subjectSummaries
+    val dnevnikRepository: DnevnikScheduleRepository = DnevnikScheduleRepository(sessionManager)
+    val dnevnikHomeworkRepository: DnevnikHomeworkRepository = DnevnikHomeworkRepository(sessionManager)
+    val dnevnikMarksRepository: DnevnikMarksRepository = DnevnikMarksRepository(sessionManager)
+
+    private val _isDnevnikMode = MutableStateFlow(sessionManager.isDnevnikLoggedIn)
+    val isDnevnikMode: StateFlow<Boolean> = _isDnevnikMode.asStateFlow()
+
+    private val _dnevnikProfile = MutableStateFlow(StudentProfile())
+    private val _dnevnikWeek = MutableStateFlow<Map<String, List<LessonScheduleItem>>>(emptyMap())
+    private val _dnevnikOffline = MutableStateFlow(false)
+    val dnevnikOffline: StateFlow<Boolean> = _dnevnikOffline.asStateFlow()
+
+    private val _dnevnikHomework = MutableStateFlow(
+        sessionManager.cachedDnevnikHomeworkList.orEmpty()
+    )
+    val dnevnikHomework: StateFlow<List<HomeworkItem>> = _dnevnikHomework.asStateFlow()
+
+    private val _dnevnikSubjectSummaries = MutableStateFlow(
+        sessionManager.cachedDnevnikSubjectSummaries.orEmpty()
+    )
+    val dnevnikSubjectSummaries: StateFlow<List<SubjectSummary>> =
+        _dnevnikSubjectSummaries.asStateFlow()
+
+    private val _dnevnikStudyPeriods = MutableStateFlow<List<StudyPeriodOption>>(emptyList())
+    val dnevnikStudyPeriods: StateFlow<List<StudyPeriodOption>> =
+        _dnevnikStudyPeriods.asStateFlow()
+
+    private val _dnevnikSelectedPeriodId = MutableStateFlow<String?>(null)
+    val dnevnikSelectedPeriodId: StateFlow<String?> = _dnevnikSelectedPeriodId.asStateFlow()
+
+    val studentProfile: StateFlow<StudentProfile> = combine(
+        repository.studentProfile,
+        _dnevnikProfile,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.studentProfile.value)
+
+    val weekSchedule: StateFlow<Map<String, List<LessonScheduleItem>>> = combine(
+        repository.weekSchedule,
+        _dnevnikWeek,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.weekSchedule.value)
+
+    val scheduleToday: StateFlow<List<LessonScheduleItem>> = combine(
+        repository.scheduleToday,
+        weekSchedule,
+        _isDnevnikMode
+    ) { meshToday, week, isDnevnik ->
+        if (isDnevnik) week[LocalDate.now().toString()].orEmpty() else meshToday
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, repository.scheduleToday.value)
+
+    val scheduleTomorrow: StateFlow<List<LessonScheduleItem>> = combine(
+        repository.scheduleTomorrow,
+        weekSchedule,
+        _isDnevnikMode
+    ) { meshTomorrow, week, isDnevnik ->
+        if (isDnevnik) week[LocalDate.now().plusDays(1).toString()].orEmpty() else meshTomorrow
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, repository.scheduleTomorrow.value)
+    val homeworkList: StateFlow<List<HomeworkItem>> = combine(
+        repository.homeworkList,
+        _dnevnikHomework,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            if (sessionManager.isDnevnikLoggedIn) _dnevnikHomework.value else repository.homeworkList.value
+        )
+
+    val subjectSummaries: StateFlow<List<SubjectSummary>> = combine(
+        repository.subjectSummaries,
+        _dnevnikSubjectSummaries,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            if (sessionManager.isDnevnikLoggedIn) {
+                _dnevnikSubjectSummaries.value
+            } else {
+                repository.subjectSummaries.value
+            }
+        )
+
+    val recentMarks: StateFlow<List<MarkItem>> = subjectSummaries
         .map { summaries ->
             summaries
                 .flatMap { subj ->
@@ -485,13 +552,110 @@ class MeshMainViewModel(
 
     init {
         viewModelScope.launch {
-            isCollegeRegion.collect { isCollege ->
-                if (!isCollege && (_currentTab.value == MainTab.GRADEBOOK || _currentTab.value == MainTab.STUDENT_CARD)) {
-                    _currentTab.value = MainTab.DASHBOARD
-                    updateCanNavigateBack()
-                }
+            dnevnikRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
             }
         }
+        viewModelScope.launch {
+            dnevnikHomeworkRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
+            }
+        }
+        viewModelScope.launch {
+            dnevnikMarksRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
+            }
+        }
+        if (sessionManager.isDnevnikLoggedIn) {
+            refreshDnevnikData()
+        }
+    }
+
+    fun onDnevnikAuthenticated() {
+        _isDnevnikMode.value = true
+        refreshDnevnikData()
+    }
+
+    fun refreshDnevnikData() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                val profileResult = dnevnikRepository.loadProfile()
+                profileResult.getOrNull()?.let { profile ->
+                    _dnevnikProfile.value = profile
+                    _isDnevnikMode.value = true
+                    _isCollegeRegion.value = sessionManager.dnevnikIsCollege
+                }
+
+                if (profileResult.exceptionOrNull() is DnevnikApiError.Unauthorized) {
+                    _dnevnikOffline.value = false
+                    return@launch
+                }
+
+                val monday = LocalDate.now()
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                dnevnikRepository.loadWeek(monday, monday.plusDays(6))
+                    .onSuccess { _dnevnikWeek.value = it }
+
+                loadDnevnikHomework()
+                loadDnevnikMarks()
+                updateDnevnikOfflineState()
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
+    /** Задания на прошлую неделю и две недели вперёд. */
+    private suspend fun loadDnevnikHomework() {
+        val today = LocalDate.now()
+        dnevnikHomeworkRepository.loadRange(today.minusDays(7), today.plusDays(14))
+            .onSuccess { _dnevnikHomework.value = it }
+    }
+
+    private suspend fun loadDnevnikMarks() {
+        val periods = dnevnikMarksRepository.loadStudyPeriods().getOrNull().orEmpty()
+        if (periods.isNotEmpty()) {
+            _dnevnikStudyPeriods.value = periods
+        }
+        val selectedId = _dnevnikSelectedPeriodId.value
+        val today = LocalDate.now().toString()
+        val period = periods.firstOrNull { it.id == selectedId }
+            ?: periods.firstOrNull { it.isCurrent }
+            ?: periods.filter { it.endDate.isNotBlank() && it.endDate < today }
+                .maxByOrNull { it.endDate }
+            ?: periods.lastOrNull()
+            ?: return
+
+        _dnevnikSelectedPeriodId.value = period.id
+        dnevnikMarksRepository.loadSubjectSummaries(period.id)
+            .onSuccess { _dnevnikSubjectSummaries.value = it }
+    }
+
+    fun selectDnevnikPeriod(periodId: String) {
+        if (_dnevnikSelectedPeriodId.value == periodId) return
+        _dnevnikSelectedPeriodId.value = periodId
+        dnevnikMarksRepository.invalidatePeriodCache()
+        _dnevnikSubjectSummaries.value = emptyList()
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                dnevnikMarksRepository.loadSubjectSummaries(periodId)
+                    .onSuccess { _dnevnikSubjectSummaries.value = it }
+                updateDnevnikOfflineState()
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
+    private fun updateDnevnikOfflineState() {
+        _dnevnikOffline.value = dnevnikRepository.isOffline.value ||
+            dnevnikHomeworkRepository.isOffline.value ||
+            dnevnikMarksRepository.isOffline.value
     }
 
     val activeGpa: StateFlow<Double> = combine(
@@ -750,7 +914,7 @@ class MeshMainViewModel(
                     saveAuthToken(safeToken)
                     onSuccess()
                 } else {
-                    _oAuthError.value = "Сервер не вернул токен МЭШ"
+                    _oAuthError.value = "Сервер не вернул токен доступа"
                 }
             }.onFailure { err ->
                 _oAuthError.value = err.localizedMessage ?: "Ошибка авторизации"
@@ -961,7 +1125,7 @@ class MeshMainViewModel(
                     _availableUpdate.value = release
                     onResult(true, "Найдено обновление: ${release.tagName}")
                 } else {
-                    onResult(false, "У вас установлена последняя версия")
+                    onResult(false, "У вас последняя версия")
                 }
             } catch (e: Exception) {
                 _isCheckingUpdate.value = false
@@ -1006,7 +1170,7 @@ class MeshMainViewModel(
     }
 
     val isLoggedIn: Boolean
-        get() = sessionManager.isLoggedIn
+        get() = sessionManager.isLoggedIn || sessionManager.isDnevnikLoggedIn
 
     val currentAuthToken: String?
         get() = sessionManager.authToken
@@ -1031,9 +1195,6 @@ class MeshMainViewModel(
     }
 
     fun selectTab(tab: MainTab) {
-        if (!isCollegeRegion.value && (tab == MainTab.GRADEBOOK || tab == MainTab.STUDENT_CARD)) {
-            return
-        }
         val cur = _currentTab.value
         if (tab != MainTab.DASHBOARD && _isDashboardEditMode.value) {
             _isDashboardEditMode.value = false
@@ -1051,89 +1212,7 @@ class MeshMainViewModel(
             }
             _currentTab.value = tab
             updateCanNavigateBack()
-            if (tab == MainTab.SOFT_SKILLS && softSkillsState.value.periods.isEmpty() && !softSkillsState.value.isLoading) {
-                loadSoftSkills()
-            } else if (tab == MainTab.WORKBOOK && workbookState.value.subjects.isEmpty() && workbookState.value.latestWorks.isEmpty() && !workbookState.value.isLoading) {
-                loadWorkbookOverview()
-            } else if (tab == MainTab.STUDENT_CARD && collegeStudentCard.value == null && !isCollegeStudentCardLoading.value) {
-                loadCollegeStudentCard()
-            } else if (tab == MainTab.CIRCLES && !isCircleSearching.value) {
-                refreshCircles()
-            }
         }
-    }
-
-    fun loadMoskvenok(forceRefresh: Boolean = false, qrOnly: Boolean = false) {
-        if (!_cookieSessionLogin.value) {
-            _moskvenokState.value = MoskvenokUiState()
-            return
-        }
-        val repository = moskvenokRepository
-        if (repository == null) {
-            _moskvenokState.value = _moskvenokState.value.copy(
-                isLoading = false,
-                isRefreshingQr = false,
-                error = "Не удалось получить доступ к хранилищу приложения."
-            )
-            return
-        }
-        val current = _moskvenokState.value
-        if (current.isLoading || current.isEnabling || current.isRefreshingQr) return
-        _moskvenokState.value = current.copy(
-            isLoading = !qrOnly,
-            isRefreshingQr = qrOnly,
-            error = null
-        )
-        viewModelScope.launch {
-            try {
-                val snapshot = repository.load(forceRefresh)
-                _moskvenokState.value = MoskvenokUiState(snapshot = snapshot)
-            } catch (error: Exception) {
-                _moskvenokState.value = _moskvenokState.value.copy(
-                    isLoading = false,
-                    isRefreshingQr = false,
-                    error = describeMoskvenokError(error)
-                )
-            }
-        }
-    }
-
-    fun refreshMoskvenokQr() {
-        loadMoskvenok(forceRefresh = true, qrOnly = true)
-    }
-
-    fun enableMoskvenok() {
-        if (!_cookieSessionLogin.value) return
-        val repository = moskvenokRepository
-        if (repository == null) {
-            _moskvenokState.value = _moskvenokState.value.copy(
-                error = "Не удалось получить доступ к хранилищу приложения."
-            )
-            return
-        }
-        val current = _moskvenokState.value
-        if (current.isLoading || current.isEnabling || current.isRefreshingQr) return
-        _moskvenokState.value = current.copy(isEnabling = true, error = null)
-        viewModelScope.launch {
-            try {
-                val snapshot = repository.enable()
-                _moskvenokState.value = MoskvenokUiState(snapshot = snapshot)
-            } catch (error: Exception) {
-                _moskvenokState.value = _moskvenokState.value.copy(
-                    isEnabling = false,
-                    error = describeMoskvenokError(error)
-                )
-            }
-        }
-    }
-
-    private fun describeMoskvenokError(error: Throwable): String {
-        if (error is MoskvenokException && error.requiresRelogin) {
-            return error.message?.takeIf { it.isNotBlank() }
-                ?: "Сессия id.mos.ru истекла. Войдите заново по QR-ссылке."
-        }
-        return error.message?.takeIf { it.isNotBlank() }
-            ?: "Не удалось загрузить «Москвёнок». Попробуйте позже."
     }
 
     fun refreshCircles() {
@@ -1313,6 +1392,10 @@ class MeshMainViewModel(
     }
 
     fun toggleHomework(id: String) {
+        if (_isDnevnikMode.value) {
+            _dnevnikHomework.value = dnevnikHomeworkRepository.toggleDone(id)
+            return
+        }
         repository.toggleHomework(id)
     }
 
@@ -1578,15 +1661,6 @@ class MeshMainViewModel(
                 _pendingSettingsCardKey.value = result.id
                 selectTab(MainTab.SETTINGS)
             }
-            result.targetTab == MainTab.CIRCLES && (result.circleId != null || !result.circleQuery.isNullOrBlank()) -> {
-                val queryStr = result.circleQuery ?: result.circleId?.toString()
-                _pendingCircleSearchQuery.value = queryStr
-                _pendingCircleSelectId.value = result.circleId
-                selectTab(MainTab.CIRCLES)
-                if (!queryStr.isNullOrBlank()) {
-                    searchCircles(queryStr)
-                }
-            }
             else -> selectTab(result.targetTab)
         }
     }
@@ -1690,35 +1764,12 @@ class MeshMainViewModel(
 
         val tabEntries = listOf(
             Triple(MainTab.DASHBOARD, "Главная", "Дашборд, сводка, сегодня"),
-            Triple(MainTab.SCHEDULE, "Расписание", "Уроки, звонки, кабинет"),
+            Triple(MainTab.SCHEDULE, "Расписание", "Уроки, пары, звонки, кабинет"),
             Triple(MainTab.HOMEWORK, "Домашние задания", "ДЗ, задания, тесты"),
             Triple(MainTab.MARKS, "Оценки", "Успеваемость, средний балл, GPA"),
-            Triple(MainTab.EXAMS, "Экзамены", "ЕГЭ, ОГЭ, подготовка"),
-            Triple(MainTab.GIFTS, "Награды и подарки", "Звезды, квесты, магазин"),
-            Triple(MainTab.RATING, "Рейтинг", "Класс, топ, лидеры"),
-            Triple(MainTab.CLASSMATES, "Одноклассники", "Класс, ученики, дни рождения"),
-            Triple(MainTab.CIRCLES, "Кружки и секции", "Кружки, секции, доп образование, занятия, id кружка, спорт, программирование"),
-            Triple(MainTab.SOFT_SKILLS, "Учебные навыки", "SoftSkills, самооценка, учитель, дисциплина, деанон"),
-            Triple(MainTab.WORKBOOK, "Электронная тетрадь", "Тетрадь, проверочные, контрольные, работы, файлы, фото"),
-            Triple(MainTab.ATTENDANCE, "Посещаемость", "Пропуски, вход, школа"),
-            Triple(MainTab.MEALS, "Питание", "Столовая, баланс, буфет"),
-            Triple(MainTab.MOSKVENOK, "Москвёнок", "Карта, QR, проход в школу, id.mos.ru"),
-            Triple(MainTab.PORTFOLIO, "Портфолио", "Достижения, грамоты, олимпиады"),
             Triple(MainTab.SETTINGS, "Настройки", "Оформление, тема, профиль, обои")
-        ).let { base ->
-            if (isCollegeRegion.value) {
-                base + listOf(
-                    Triple(MainTab.GRADEBOOK, "Зачетная книжка", "Зачётка, экзамены, зачеты, курсовые, практика, ГИА"),
-                    Triple(MainTab.STUDENT_CARD, "Студенческий билет", "Студенческий, QR-код, льготы, скидки")
-                )
-            } else {
-                base
-            }
-        }
-        val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
+        )
         for ((tab, title, keywords) in tabEntries) {
-            if ((tab == MainTab.SOFT_SKILLS || tab == MainTab.WORKBOOK) && isGosuslugiProvider) continue
-            if (tab == MainTab.MOSKVENOK && !_cookieSessionLogin.value) continue
             val score = fuzzyScore(q, title, keywords)
             if (score != null) {
                 scored.add(
@@ -1788,7 +1839,7 @@ class MeshMainViewModel(
                 scored.add(
                     (score * 10 + 3) to DockSearchResult(
                         id = "lesson_${lesson.id}_${lesson.subject}",
-                        title = "Урок: ${lesson.subject}",
+                        title = "${if (isCollegeRegion.value) "Пара" else "Урок"}: ${lesson.subject}",
                         subtitle = "${lesson.startTime}–${lesson.endTime}$roomPart",
                         type = "SCHEDULE",
                         targetTab = MainTab.SCHEDULE,
@@ -1819,89 +1870,6 @@ class MeshMainViewModel(
                         type = "SETTINGS",
                         targetTab = MainTab.SETTINGS,
                         settingsTabKey = entry.tabKey
-                    )
-                )
-            }
-        }
-
-        val cleanedDigits = query.trim().removePrefix("#").removePrefix("id:").removePrefix("ID:").trim()
-        val numericId = cleanedDigits.toLongOrNull()?.takeIf { it > 0L }
-
-        if (!isGosuslugiProvider) {
-            for (group in aeGroups.value) {
-                val idMatch = group.id > 0L && (group.id.toString() == cleanedDigits || group.id.toString().contains(cleanedDigits))
-                val score = if (idMatch) 0 else fuzzyScore(q, group.name, group.organizationName, group.teacherName)
-                if (score != null) {
-                    scored.add(
-                        (score * 10 + 1) to DockSearchResult(
-                            id = "ae_group_${group.id}_${group.name}",
-                            title = group.name,
-                            subtitle = listOfNotNull(
-                                if (group.id > 0L) "Мой кружок · ID ${group.id}" else "Мой кружок",
-                                group.scheduleText.takeIf { it.isNotBlank() },
-                                group.organizationName.takeIf { it.isNotBlank() }
-                            ).joinToString(" · "),
-                            type = "CIRCLE",
-                            targetTab = MainTab.CIRCLES,
-                            circleQuery = if (group.id > 0L) group.id.toString() else group.name,
-                            circleId = group.id.takeIf { it > 0L }
-                        )
-                    )
-                }
-            }
-
-            for (circle in circleSearchResults.value) {
-                val idStr = circle.serviceId.toString()
-                val title = circle.programmShortName?.takeIf { it.isNotBlank() }
-                    ?: circle.classificatorName?.takeIf { it.isNotBlank() }
-                    ?: "Кружок #$idStr"
-                val idExact = numericId != null && circle.serviceId == numericId
-                val idPrefix = cleanedDigits.isNotBlank() && idStr.contains(cleanedDigits)
-                val score = when {
-                    idExact -> 0
-                    idPrefix -> 1
-                    else -> fuzzyScore(q, title, circle.classificatorName.orEmpty(), circle.organization?.name.orEmpty())
-                }
-                if (score != null) {
-                    scored.add(
-                        (score * 10 + 2) to DockSearchResult(
-                            id = "circle_${circle.serviceId}",
-                            title = title,
-                            subtitle = listOfNotNull(
-                                "ID ${circle.serviceId}",
-                                circle.organization?.name,
-                                circle.financingDescription?.takeIf { it.isNotBlank() }
-                            ).joinToString(" · "),
-                            type = "CIRCLE",
-                            targetTab = MainTab.CIRCLES,
-                            circleQuery = idStr,
-                            circleId = circle.serviceId
-                        )
-                    )
-                }
-            }
-
-            if (numericId != null) {
-                scored.add(
-                    8 to DockSearchResult(
-                        id = "circle_lookup_id_$numericId",
-                        title = "Найти кружок по ID $numericId",
-                        subtitle = "Поиск в каталоге кружков и секций МЭШ",
-                        type = "CIRCLE",
-                        targetTab = MainTab.CIRCLES,
-                        circleQuery = numericId.toString(),
-                        circleId = numericId
-                    )
-                )
-            } else if (query.trim().length >= 3) {
-                scored.add(
-                    38 to DockSearchResult(
-                        id = "circle_lookup_text_${query.trim().lowercase()}",
-                        title = "Искать «${query.trim()}» в кружках",
-                        subtitle = "Каталог кружков и секций МЭШ",
-                        type = "CIRCLE",
-                        targetTab = MainTab.CIRCLES,
-                        circleQuery = query.trim()
                     )
                 )
             }
@@ -1949,32 +1917,6 @@ class MeshMainViewModel(
             .filter { it != MainTab.AUTH }
             .toMutableSet()
         if (parsed.isEmpty()) return DEFAULT_DRAWER_TABS
-        if (!sessionManager.migratedSoftSkillsDrawerV1) {
-            parsed.add(MainTab.SOFT_SKILLS)
-            sessionManager.migratedSoftSkillsDrawerV1 = true
-            sessionManager.drawerVisibleTabs = parsed.joinToString(",") { it.name }
-        }
-        if (!sessionManager.migratedCollegeDrawerV1) {
-            parsed.add(MainTab.GRADEBOOK)
-            parsed.add(MainTab.STUDENT_CARD)
-            sessionManager.migratedCollegeDrawerV1 = true
-            sessionManager.drawerVisibleTabs = parsed.joinToString(",") { it.name }
-        }
-        if (!sessionManager.migratedCirclesDrawerV1) {
-            parsed.add(MainTab.CIRCLES)
-            sessionManager.migratedCirclesDrawerV1 = true
-            sessionManager.drawerVisibleTabs = parsed.joinToString(",") { it.name }
-        }
-        if (!sessionManager.migratedMoskvenokDrawerV1) {
-            parsed.add(MainTab.MOSKVENOK)
-            sessionManager.migratedMoskvenokDrawerV1 = true
-            sessionManager.drawerVisibleTabs = parsed.joinToString(",") { it.name }
-        }
-        if (!sessionManager.migratedWorkbookDrawerV1) {
-            parsed.add(MainTab.WORKBOOK)
-            sessionManager.migratedWorkbookDrawerV1 = true
-            sessionManager.drawerVisibleTabs = parsed.joinToString(",") { it.name }
-        }
         parsed.add(MainTab.SETTINGS)
         return parsed
     }
@@ -1987,18 +1929,6 @@ class MeshMainViewModel(
             MainTab.MARKS
         )
         private val DEFAULT_DRAWER_TABS = setOf(
-            MainTab.MEALS,
-            MainTab.MOSKVENOK,
-            MainTab.ATTENDANCE,
-            MainTab.CLASSMATES,
-            MainTab.CIRCLES,
-            MainTab.SOFT_SKILLS,
-            MainTab.WORKBOOK,
-            MainTab.PORTFOLIO,
-            MainTab.GIFTS,
-            MainTab.RATING,
-            MainTab.GRADEBOOK,
-            MainTab.STUDENT_CARD,
             MainTab.SETTINGS
         )
     }
@@ -2098,6 +2028,10 @@ class MeshMainViewModel(
     }
 
     fun refreshData(force: Boolean = true) {
+        if (sessionManager.isDnevnikLoggedIn) {
+            refreshDnevnikData()
+            return
+        }
         viewModelScope.launch {
             _isRefreshing.value = true
             var criticalReady = false
@@ -2116,15 +2050,6 @@ class MeshMainViewModel(
                     forceRefresh = force,
                     onCriticalDataReady = ::finishCritical
                 )
-                if (_currentTab.value == MainTab.SOFT_SKILLS || softSkillsState.value.periods.isNotEmpty()) {
-                    repository.fetchSoftSkills(
-                        requestedAcademicYearId = softSkillsState.value.selectedAcademicYearId,
-                        requestedPeriodId = softSkillsState.value.selectedPeriodId
-                    )
-                }
-                if (_currentTab.value == MainTab.WORKBOOK || workbookState.value.subjects.isNotEmpty()) {
-                    repository.fetchWorkbookOverview(forceRefresh = force)
-                }
             } catch (_: Exception) {
             } finally {
                 watchdogJob.cancel()
@@ -2152,6 +2077,16 @@ class MeshMainViewModel(
             android.webkit.CookieManager.getInstance().flush()
         } catch (_: Exception) {}
         repository.logout()
+        sessionManager.logoutDnevnik()
+        _isDnevnikMode.value = false
+        _dnevnikProfile.value = StudentProfile()
+        _dnevnikWeek.value = emptyMap()
+        _dnevnikOffline.value = false
+        _dnevnikHomework.value = emptyList()
+        _dnevnikSubjectSummaries.value = emptyList()
+        _dnevnikStudyPeriods.value = emptyList()
+        _dnevnikSelectedPeriodId.value = null
+        dnevnikMarksRepository.invalidatePeriodCache()
         setCookieSessionLogin(false)
         _currentTab.value = MainTab.AUTH
     }
@@ -2460,6 +2395,10 @@ class MeshMainViewModel(
         homework: ru.mesh.expressive.data.model.HomeworkItem,
         forceRefresh: Boolean = false
     ) {
+        if (_isDnevnikMode.value) {
+            _selectedHomeworkForDetails.value = homework
+            return
+        }
         val (preFiles, preTests) = ru.mesh.expressive.data.repository.partitionTestAndFileMaterials(
             homework.teacherFiles,
             homework.testMaterials
@@ -2799,6 +2738,20 @@ class MeshMainViewModel(
     }
 
     fun loadScheduleForDates(beginDate: String, endDate: String) {
+        if (sessionManager.isDnevnikLoggedIn) {
+            viewModelScope.launch {
+                try {
+                    val start = LocalDate.parse(beginDate)
+                    val end = LocalDate.parse(endDate)
+                    dnevnikRepository.loadWeek(start, end).onSuccess { week ->
+                        _dnevnikWeek.value = week
+                    }
+                    _dnevnikOffline.value = dnevnikRepository.isOffline.value
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             try {
                 repository.loadScheduleForDateRange(beginDate, endDate)

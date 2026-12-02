@@ -228,10 +228,9 @@ fun MeshMainApp(
     onToggleMonet: (Boolean) -> Unit
 ) {
     val currentTab by viewModel.currentTab.collectAsState()
-    val isGiftSendActive by viewModel.isGiftSendActive.collectAsState()
     val calculatorSubject by viewModel.calculatorSubject.collectAsState()
     val isCalculatorActive = calculatorSubject != null
-    val hasModalScreen = isCalculatorActive || isGiftSendActive
+    val hasModalScreen = isCalculatorActive
     val showOnboardingGuide by viewModel.showOnboardingGuide.collectAsState()
     val isTokenRefreshing by viewModel.isTokenRefreshing.collectAsState()
     val isTokenRefreshOverlayDismissed by viewModel.isTokenRefreshOverlayDismissed.collectAsState()
@@ -288,7 +287,7 @@ fun MeshMainApp(
     }
 
     androidx.activity.compose.PredictiveBackHandler(
-        enabled = !isDashboardEditMode && (drawerState.isOpen || isGiftSendActive || isCalculatorActive || canNavigateBack)
+        enabled = !isDashboardEditMode && (drawerState.isOpen || isCalculatorActive || canNavigateBack)
     ) { progressFlow ->
         var startTouchY: Float? = null
         isBackCompleting = false
@@ -320,7 +319,6 @@ fun MeshMainApp(
                 val destTab = frozenPrevTab ?: previousTab
                 when {
                     isCalculatorActive -> viewModel.closeMarkCalculator()
-                    isGiftSendActive -> viewModel.closeGiftSend()
                     else -> {
                         val destIdx = destTab?.let { dockTabs.indexOf(it) } ?: -1
                         if (destIdx >= 0 && pagerState.currentPage != destIdx) {
@@ -388,62 +386,28 @@ fun MeshMainApp(
 
     val schoolServices = remember {
         listOf(
-            DrawerEntry(MainTab.MEALS, "Питание «Москвёнок»", Icons.Rounded.Restaurant),
-            DrawerEntry(MainTab.MOSKVENOK, "Карта «Москвёнок»", Icons.Rounded.Badge),
-            DrawerEntry(MainTab.ATTENDANCE, "Посещаемость и ЕМИАС", Icons.Rounded.CheckCircle),
-            DrawerEntry(MainTab.CLASSMATES, "Мой класс", Icons.Rounded.Groups),
-            DrawerEntry(MainTab.CIRCLES, "Кружки и секции", Icons.Rounded.Explore),
-            DrawerEntry(MainTab.SOFT_SKILLS, "Учебные навыки", Icons.Rounded.Psychology),
-            DrawerEntry(MainTab.WORKBOOK, "Электронная тетрадь", Icons.Rounded.AutoStories),
-            DrawerEntry(MainTab.EVENTS_FEED, "Лента событий", Icons.Rounded.Notifications)
-        )
-    }
-
-    val collegeServices = remember {
-        listOf(
-            DrawerEntry(MainTab.STUDENT_CARD, "Студенческий билет", Icons.Rounded.Badge),
-            DrawerEntry(MainTab.GRADEBOOK, "Зачетная книжка", Icons.Rounded.MenuBook)
-        )
-    }
-
-    val achievementServices = remember {
-        listOf(
-            DrawerEntry(MainTab.PORTFOLIO, "Портфолио и Экзамены", Icons.Rounded.MilitaryTech),
-            DrawerEntry(MainTab.GIFTS, "Подарки и Звёзды", Icons.Rounded.CardGiftcard),
-            DrawerEntry(MainTab.RATING, "Рейтинг успеваемости", Icons.Rounded.EmojiEvents)
+            DrawerEntry(MainTab.SCHEDULE, "Расписание", Icons.Rounded.CalendarMonth),
+            DrawerEntry(MainTab.HOMEWORK, "Задания", Icons.Rounded.Assignment),
+            DrawerEntry(MainTab.MARKS, "Оценки", Icons.Rounded.Grading)
         )
     }
 
     val systemServices = remember(viewModel.isLoggedIn) {
         listOf(
             DrawerEntry(MainTab.SETTINGS, "Настройки", Icons.Rounded.Settings),
-            DrawerEntry(MainTab.AUTH, if (viewModel.isLoggedIn) "Сменить аккаунт" else "Вход mos.ru", Icons.Rounded.AccountCircle)
+            DrawerEntry(MainTab.AUTH, if (viewModel.isLoggedIn) "Сменить аккаунт" else "Вход", Icons.Rounded.AccountCircle)
         )
     }
 
-    val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
-
-    val filteredCollegeServices = remember(collegeServices, drawerVisibleTabs, isCollegeRegion) {
-        if (isCollegeRegion) collegeServices.filter { it.tab in drawerVisibleTabs } else emptyList()
-    }
-    val filteredSchoolServices = remember(schoolServices, drawerVisibleTabs, isGosuslugiProvider, eventsFeedPlacement) {
-        schoolServices.filter { entry ->
-            if (entry.tab == MainTab.EVENTS_FEED) {
-                eventsFeedPlacement == "DRAWER" && !isGosuslugiProvider
-            } else {
-                entry.tab in drawerVisibleTabs && !((entry.tab == MainTab.SOFT_SKILLS || entry.tab == MainTab.CIRCLES || entry.tab == MainTab.WORKBOOK) && isGosuslugiProvider)
-            }
-        }
-    }
-    val filteredAchievementServices = remember(achievementServices, drawerVisibleTabs) {
-        achievementServices.filter { it.tab in drawerVisibleTabs }
+    val filteredSchoolServices = remember(schoolServices, drawerVisibleTabs) {
+        schoolServices.filter { it.tab in drawerVisibleTabs }
     }
     val filteredSystemServices = remember(systemServices, drawerVisibleTabs) {
         systemServices.filter { it.tab == MainTab.AUTH || it.tab == MainTab.SETTINGS || it.tab in drawerVisibleTabs }
     }
 
-    val allScrubEntries = remember(filteredCollegeServices, filteredSchoolServices, filteredAchievementServices, filteredSystemServices) {
-        filteredCollegeServices + filteredSchoolServices + filteredAchievementServices + filteredSystemServices
+    val allScrubEntries = remember(filteredSchoolServices, filteredSystemServices) {
+        filteredSchoolServices + filteredSystemServices
     }
 
     var isScrubbing by remember { mutableStateOf(false) }
@@ -743,36 +707,10 @@ fun MeshMainApp(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            if (filteredCollegeServices.isNotEmpty()) {
-                                Text(
-                                    text = "КОЛЛЕДЖ",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp)
-                                )
-                                filteredCollegeServices.forEach { entry ->
-                                    DrawerMenuItem(
-                                        icon = entry.icon,
-                                        label = entry.label,
-                                        isSelected = currentTab == entry.tab,
-                                        modifier = Modifier.onGloballyPositioned { coords ->
-                                            itemYMap[entry.tab] = coords.boundsInRoot().top + coords.size.height / 2f
-                                        },
-                                        onClick = {
-                                            viewModel.selectTab(entry.tab)
-                                            coroutineScope.launch { drawerState.close() }
-                                        }
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-
                             if (filteredSchoolServices.isNotEmpty()) {
                                 // Category: Школьные сервисы
                                 Text(
-                                    text = "ШКОЛЬНЫЕ СЕРВИСЫ",
+                                    text = "ДНЕВНИК",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -794,33 +732,6 @@ fun MeshMainApp(
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
-                            }
-
-                            if (filteredAchievementServices.isNotEmpty()) {
-                                // Category: Активность и награды
-                                Text(
-                                    text = "АКТИВНОСТЬ И НАГРАДЫ",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp)
-                                )
-                                filteredAchievementServices.forEach { entry ->
-                                    DrawerMenuItem(
-                                        icon = entry.icon,
-                                        label = entry.label,
-                                        isSelected = currentTab == entry.tab,
-                                        modifier = Modifier.onGloballyPositioned { coords ->
-                                            itemYMap[entry.tab] = coords.boundsInRoot().top + coords.size.height / 2f
-                                        },
-                                        onClick = {
-                                            viewModel.selectTab(entry.tab)
-                                            coroutineScope.launch { drawerState.close() }
-                                        }
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
                             }
 
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
@@ -928,24 +839,10 @@ fun MeshMainApp(
                             title = {
                                 Text(
                                     text = when (currentTab) {
-                                        MainTab.DASHBOARD -> "Дневник МЭШ"
+                                        MainTab.DASHBOARD -> "Дневник"
                                         MainTab.SCHEDULE -> "Расписание"
                                         MainTab.HOMEWORK -> "Задания"
                                         MainTab.MARKS -> "Оценки"
-                                        MainTab.EXAMS -> "Портфолио и Экзамены"
-                                        MainTab.PORTFOLIO -> "Портфолио и Экзамены"
-                                        MainTab.GIFTS -> "Подарки и Звезды"
-                                        MainTab.CLASSMATES -> "Мой класс"
-                                        MainTab.CIRCLES -> "Кружки и секции"
-                                        MainTab.SOFT_SKILLS -> "Учебные навыки"
-                                        MainTab.WORKBOOK -> "Электронная тетрадь"
-                                        MainTab.RATING -> "Рейтинг"
-                                        MainTab.ATTENDANCE -> "Посещаемость"
-                                        MainTab.MEALS -> "Москвёнок"
-                                        MainTab.MOSKVENOK -> "Карта «Москвёнок»"
-                                        MainTab.EVENTS_FEED -> "Лента событий"
-                                        MainTab.GRADEBOOK -> "Зачетная книжка"
-                                        MainTab.STUDENT_CARD -> "Студенческий билет"
                                         MainTab.SETTINGS -> "Настройки"
                                         MainTab.AUTH -> "Авторизация"
                                     },
@@ -992,9 +889,9 @@ fun MeshMainApp(
                                     }
                                     if (eventsFeedPlacement == "HEADER_LEFT") {
                                         IconButton(
-                                            onClick = { viewModel.selectTab(MainTab.EVENTS_FEED) }
+                                            onClick = { viewModel.selectTab(MainTab.HOMEWORK) }
                                         ) {
-                                            Icon(Icons.Rounded.Notifications, contentDescription = "Лента событий")
+                                            Icon(Icons.Rounded.Notifications, contentDescription = "Задания")
                                         }
                                     }
                                 }
@@ -1040,9 +937,9 @@ fun MeshMainApp(
 
                                 if (eventsFeedPlacement == "HEADER_PROFILE_LEFT") {
                                     IconButton(
-                                        onClick = { viewModel.selectTab(MainTab.EVENTS_FEED) }
+                                        onClick = { viewModel.selectTab(MainTab.HOMEWORK) }
                                     ) {
-                                        Icon(Icons.Rounded.Notifications, contentDescription = "Лента событий")
+                                        Icon(Icons.Rounded.Notifications, contentDescription = "Задания")
                                     }
                                 }
 
@@ -1125,20 +1022,6 @@ fun MeshMainApp(
                             MainTab.SCHEDULE -> ScheduleScreen(viewModel = viewModel)
                             MainTab.HOMEWORK -> HomeworkScreen(viewModel = viewModel)
                             MainTab.MARKS -> MarksScreen(viewModel = viewModel)
-                            MainTab.EXAMS -> PortfolioScreen(viewModel = viewModel, initialTabIndex = 3)
-                            MainTab.PORTFOLIO -> PortfolioScreen(viewModel = viewModel)
-                            MainTab.GIFTS -> GiftsScreen(viewModel = viewModel)
-                            MainTab.CLASSMATES -> ClassmatesScreen(viewModel = viewModel)
-                            MainTab.CIRCLES -> CirclesScreen(viewModel = viewModel)
-                            MainTab.SOFT_SKILLS -> SoftSkillsScreen(viewModel = viewModel)
-                            MainTab.WORKBOOK -> WorkbookScreen(viewModel = viewModel)
-                            MainTab.RATING -> RatingScreen(viewModel = viewModel)
-                            MainTab.ATTENDANCE -> AttendanceScreen(viewModel = viewModel)
-                            MainTab.MEALS -> MealsScreen(viewModel = viewModel)
-                            MainTab.MOSKVENOK -> MoskvenokScreen(viewModel = viewModel)
-                            MainTab.EVENTS_FEED -> EventsFeedScreen(viewModel = viewModel)
-                            MainTab.GRADEBOOK -> GradebookScreen(viewModel = viewModel)
-                            MainTab.STUDENT_CARD -> StudentCardScreen(viewModel = viewModel)
                             MainTab.SETTINGS -> SettingsScreen(
                                 viewModel = viewModel,
                                 isMonetEnabled = isMonetEnabled,
@@ -1166,20 +1049,6 @@ fun MeshMainApp(
                                 viewModel = viewModel,
                                 onNavigate = { viewModel.selectTab(it) }
                             )
-                            MainTab.EXAMS -> PortfolioScreen(viewModel = viewModel, initialTabIndex = 3)
-                            MainTab.PORTFOLIO -> PortfolioScreen(viewModel = viewModel)
-                            MainTab.GIFTS -> GiftsScreen(viewModel = viewModel)
-                            MainTab.CLASSMATES -> ClassmatesScreen(viewModel = viewModel)
-                            MainTab.CIRCLES -> CirclesScreen(viewModel = viewModel)
-                            MainTab.SOFT_SKILLS -> SoftSkillsScreen(viewModel = viewModel)
-                            MainTab.WORKBOOK -> WorkbookScreen(viewModel = viewModel)
-                            MainTab.RATING -> RatingScreen(viewModel = viewModel)
-                            MainTab.ATTENDANCE -> AttendanceScreen(viewModel = viewModel)
-                            MainTab.MEALS -> MealsScreen(viewModel = viewModel)
-                            MainTab.MOSKVENOK -> MoskvenokScreen(viewModel = viewModel)
-                            MainTab.EVENTS_FEED -> EventsFeedScreen(viewModel = viewModel)
-                            MainTab.GRADEBOOK -> GradebookScreen(viewModel = viewModel)
-                            MainTab.STUDENT_CARD -> StudentCardScreen(viewModel = viewModel)
                             MainTab.AUTH -> AuthScreen(
                                 viewModel = viewModel,
                                 onAuthSuccess = { viewModel.selectTab(MainTab.DASHBOARD) }
@@ -1404,29 +1273,9 @@ fun MeshMainApp(
             }
         }
 
-        AnimatedVisibility(
-            visible = !isCalculatorActive && isGiftSendActive,
-            enter = slideInHorizontally(
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) { it / 4 } + fadeIn(animationSpec = spring(stiffness = 460f)),
-            exit = if (isBackCompleting) {
-                ExitTransition.None
-            } else {
-                fadeOut(animationSpec = spring(stiffness = 500f)) + scaleOut(
-                    targetScale = 0.94f,
-                    animationSpec = spring(stiffness = 500f)
-                )
-            }
-        ) {
-            Box(modifier = modalPredictiveModifier) {
-                GiftSendScreen(viewModel = viewModel)
-            }
-        }
-
         ru.mesh.expressive.ui.components.LessonDetailBottomSheet(viewModel = viewModel)
         ru.mesh.expressive.ui.components.MarkDetailBottomSheet(viewModel = viewModel)
         ru.mesh.expressive.ui.components.HomeworkDetailBottomSheet(viewModel = viewModel)
-        ru.mesh.expressive.ui.components.TestExecutionWebViewDialog(viewModel = viewModel)
 
         if (showOnboardingGuide && currentTab != MainTab.AUTH) {
             ru.mesh.expressive.ui.components.OnboardingGuideOverlay(
@@ -1470,13 +1319,8 @@ fun MeshMainApp(
         }
 
         if (showDockTabsDialog) {
-            val allAvailableTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-                MainTab.entries.filter {
-                    it != MainTab.AUTH &&
-                        !(it == MainTab.SOFT_SKILLS && isGosuslugiProvider) &&
-                        !(it == MainTab.WORKBOOK && isGosuslugiProvider) &&
-                        (isCollegeRegion || (it != MainTab.GRADEBOOK && it != MainTab.STUDENT_CARD))
-                }
+            val allAvailableTabs = remember {
+                MainTab.entries.filter { it != MainTab.AUTH }
             }
             ru.mesh.expressive.ui.components.DockTabsEditorDialog(
                 currentTabs = dockTabs,
@@ -1496,11 +1340,12 @@ fun MeshMainApp(
         }
 
         if (showDrawerVisibilityDialog) {
-            val allDrawerTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-                ru.mesh.expressive.ui.components.buildAllDrawerTabs(
-                    isCollegeRegion = isCollegeRegion,
-                    isGosuslugiProvider = isGosuslugiProvider,
-                    includeMoskvenok = true
+            val allDrawerTabs = remember {
+                listOf(
+                    MainTab.SCHEDULE,
+                    MainTab.HOMEWORK,
+                    MainTab.MARKS,
+                    MainTab.SETTINGS
                 )
             }
             ru.mesh.expressive.ui.components.DrawerVisibilityDialog(
@@ -1518,24 +1363,10 @@ fun MeshMainApp(
 }
 
 private fun tabTitle(tab: MainTab): String = when (tab) {
-    MainTab.DASHBOARD -> "Дневник МЭШ"
+    MainTab.DASHBOARD -> "Дневник"
     MainTab.SCHEDULE -> "Расписание"
     MainTab.HOMEWORK -> "Задания"
     MainTab.MARKS -> "Оценки"
-    MainTab.EXAMS -> "Портфолио и Экзамены"
-    MainTab.PORTFOLIO -> "Портфолио и Экзамены"
-    MainTab.GIFTS -> "Звезды и подарки"
-    MainTab.CLASSMATES -> "Мой класс"
-    MainTab.CIRCLES -> "Кружки и секции"
-    MainTab.SOFT_SKILLS -> "Учебные навыки"
-    MainTab.WORKBOOK -> "Электронная тетрадь"
-    MainTab.RATING -> "Рейтинг класса"
-    MainTab.ATTENDANCE -> "Посещаемость и справки"
-    MainTab.MEALS -> "Москвёнок и буфет"
-    MainTab.MOSKVENOK -> "Карта «Москвёнок»"
-    MainTab.EVENTS_FEED -> "Лента событий"
-    MainTab.GRADEBOOK -> "Зачетная книжка"
-    MainTab.STUDENT_CARD -> "Студенческий билет"
     MainTab.SETTINGS -> "Настройки"
     MainTab.AUTH -> "Авторизация"
 }
@@ -1555,20 +1386,6 @@ private fun TabScreenContent(
         MainTab.SCHEDULE -> ScheduleScreen(viewModel = viewModel)
         MainTab.HOMEWORK -> HomeworkScreen(viewModel = viewModel)
         MainTab.MARKS -> MarksScreen(viewModel = viewModel)
-        MainTab.EXAMS -> PortfolioScreen(viewModel = viewModel, initialTabIndex = 3)
-        MainTab.PORTFOLIO -> PortfolioScreen(viewModel = viewModel)
-        MainTab.GIFTS -> GiftsScreen(viewModel = viewModel)
-        MainTab.CLASSMATES -> ClassmatesScreen(viewModel = viewModel)
-        MainTab.CIRCLES -> CirclesScreen(viewModel = viewModel)
-        MainTab.SOFT_SKILLS -> SoftSkillsScreen(viewModel = viewModel)
-        MainTab.WORKBOOK -> WorkbookScreen(viewModel = viewModel)
-        MainTab.RATING -> RatingScreen(viewModel = viewModel)
-        MainTab.ATTENDANCE -> AttendanceScreen(viewModel = viewModel)
-        MainTab.MEALS -> MealsScreen(viewModel = viewModel)
-        MainTab.MOSKVENOK -> MoskvenokScreen(viewModel = viewModel)
-        MainTab.EVENTS_FEED -> EventsFeedScreen(viewModel = viewModel)
-        MainTab.GRADEBOOK -> GradebookScreen(viewModel = viewModel)
-        MainTab.STUDENT_CARD -> StudentCardScreen(viewModel = viewModel)
         MainTab.AUTH -> AuthScreen(
             viewModel = viewModel,
             onAuthSuccess = { viewModel.selectTab(MainTab.DASHBOARD) }

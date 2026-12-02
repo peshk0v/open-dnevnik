@@ -306,7 +306,12 @@ fun SettingsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (viewModel.isLoggedIn) "${profile.firstName} ${profile.lastName}" else "Демо-режим",
+                                text = if (viewModel.isLoggedIn) {
+                                    listOf(profile.lastName, profile.firstName, profile.middleName)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" ")
+                                        .ifBlank { "Ученик" }
+                                } else "Вход",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -314,7 +319,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (viewModel.isLoggedIn) "${profile.className} • ${profile.schoolName}" else "Локальные демо-данные",
+                                text = if (viewModel.isLoggedIn) {
+                                    listOf(profile.className, profile.schoolName)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" • ")
+                                } else "Нажмите, чтобы войти",
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -596,7 +605,7 @@ fun SettingsScreen(
                     SettingsToggleRow(
                         icon = Icons.Rounded.ViewAgenda,
                         title = "Компактный вид расписания",
-                        subtitle = "Уменьшенные карточки уроков для плотного отображения",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.compactCardsSubtitle(isCollegeRegion),
                         isChecked = isCompactSchedule,
                         onCheckedChange = { viewModel.toggleCompactSchedule(it) }
                     )
@@ -605,7 +614,7 @@ fun SettingsScreen(
                     SettingsToggleRow(
                         icon = Icons.Rounded.EventBusy,
                         title = "Скрывать пустые дни",
-                        subtitle = "Не показывать в полоске дни без запланированных уроков",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.hideEmptyDaysSubtitle(isCollegeRegion),
                         isChecked = hideEmptyScheduleDays,
                         onCheckedChange = { viewModel.toggleHideEmptyScheduleDays(it) }
                     )
@@ -668,7 +677,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
                             Text("Оценочные периоды", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Автоопределение по API МЭШ или ручной выбор", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Автоопределение по данным Дневник.ру или ручной выбор", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     val periodOptions = remember {
@@ -880,7 +889,7 @@ fun SettingsScreen(
                     }
                     ExpressiveSegmentedCard(index = 3, count = 5) {
                         Text(
-                            text = "Частота проверки ленты событий МЭШ",
+                            text = "Частота проверки обновлений",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1018,8 +1027,8 @@ fun SettingsScreen(
                 ExpressiveSegmentedCard(index = 0, count = 4, highlighted = highlightedSettingKey == "cfg_dock") {
                     SettingsToggleRow(
                         icon = Icons.Rounded.VpnLock,
-                        title = "Обход VPN для МЭШ",
-                        subtitle = "Пускать запросы напрямую, чтобы МЭШ и Госуслуги работали при включённом VPN",
+                        title = "Прямое сетевое подключение",
+                        subtitle = "Пускать запросы напрямую, не используя VPN",
                         isChecked = bypassVpnForNetwork,
                         onCheckedChange = { viewModel.toggleBypassVpn(context, it) }
                     )
@@ -1140,7 +1149,7 @@ fun SettingsScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {
                     Text(
-                        text = "Дневник МЭШ Expressive • v${ru.mesh.expressive.BuildConfig.VERSION_NAME}",
+                        text = "Дневник • v${ru.mesh.expressive.BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1211,14 +1220,8 @@ fun SettingsScreen(
     }
 
     if (showDockTabsDialog) {
-        val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
-        val allAvailableTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-            MainTab.entries.filter {
-                it != MainTab.AUTH &&
-                    !(it == MainTab.SOFT_SKILLS && isGosuslugiProvider) &&
-                    !(it == MainTab.WORKBOOK && isGosuslugiProvider) &&
-                    (isCollegeRegion || (it != MainTab.GRADEBOOK && it != MainTab.STUDENT_CARD))
-            }
+        val allAvailableTabs = remember {
+            MainTab.entries.filter { it != MainTab.AUTH }
         }
         DockTabsEditorDialog(
             currentTabs = dockTabs,
@@ -1238,14 +1241,7 @@ fun SettingsScreen(
     }
 
     if (showDrawerVisibilityDialog) {
-        val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
-        val allDrawerTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-            buildAllDrawerTabs(
-                isCollegeRegion = isCollegeRegion,
-                isGosuslugiProvider = isGosuslugiProvider,
-                includeMoskvenok = true
-            )
-        }
+        val allDrawerTabs = remember { buildAllDrawerTabs() }
         DrawerVisibilityDialog(
             visibleTabs = drawerVisibleTabs,
             allDrawerTabs = allDrawerTabs,
@@ -1263,7 +1259,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showTokenDialog = false },
             icon = { Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp)) },
-            title = { Text("Активный токен МЭШ", fontWeight = FontWeight.Bold) },
+            title = { Text("Текущий токен доступа", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text("Используется для прямого доступа к API:", style = MaterialTheme.typography.bodySmall)
@@ -1426,12 +1422,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = if (profile.firstName.isNotBlank()) "${profile.firstName} ${profile.lastName}" else "Ученик МЭШ",
+                        text = if (profile.firstName.isNotBlank()) "${profile.firstName} ${profile.lastName}" else "Ученик",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (profile.className.isNotBlank()) "${profile.className} класс" else "Московская электронная школа",
+                        text = if (profile.className.isNotBlank()) "${profile.className} класс" else "Учебное заведение",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2052,7 +2048,7 @@ fun SettingsRedesignGreenMonetPreview() {
                         index = 1, count = 2,
                         icon = Icons.Rounded.Calculate,
                         title = "Учитывать просроченные точки",
-                        subtitle = "Строгий расчёт GPA по формуле МЭШ",
+                        subtitle = "Строгий расчёт GPA",
                         isChecked = true
                     )
                 }

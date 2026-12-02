@@ -146,13 +146,9 @@ fun computeDashboardSpans(blocks: List<DashboardBlockType>): List<Int> {
 fun dashboardBlockIcon(type: DashboardBlockType): ImageVector = when (type) {
     DashboardBlockType.PROFILE_HEADER -> Icons.Rounded.Person
     DashboardBlockType.GPA_CARD -> Icons.AutoMirrored.Rounded.TrendingUp
-    DashboardBlockType.MEALS_CARD -> Icons.Rounded.Restaurant
-    DashboardBlockType.COLLEGE_STUDENT_CARD -> Icons.Rounded.Badge
-    DashboardBlockType.COLLEGE_GRADEBOOK_CARD -> Icons.AutoMirrored.Rounded.MenuBook
     DashboardBlockType.RECENT_MARKS -> Icons.Rounded.Grade
     DashboardBlockType.SCHEDULE -> Icons.Rounded.CalendarMonth
     DashboardBlockType.HOMEWORK -> Icons.AutoMirrored.Rounded.Assignment
-    DashboardBlockType.VACATIONS -> Icons.Rounded.WbSunny
 }
 
 /**
@@ -1110,13 +1106,15 @@ private fun DashboardBlockMiniPreview(
                     }
                     Column {
                         Text(
-                            text = if (profile.firstName.isNotBlank()) "Привет, ${profile.firstName}!" else "Привет, Ученик!",
+                            text = if (profile.preferredGreetingName.isNotBlank()) {
+                                "Привет, ${profile.preferredGreetingName}!"
+                            } else "Привет, Ученик!",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = profile.className.ifBlank { "10 «А» · Школа МЭШ" },
+                            text = profile.className.ifBlank { "10 «А» · Школа" },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             maxLines = 1,
@@ -1144,76 +1142,6 @@ private fun DashboardBlockMiniPreview(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = ScoreGreen
-                    )
-                }
-            }
-
-            DashboardBlockType.MEALS_CARD -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Москвёнок",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = String.format(Locale.getDefault(), "%.2f ₽", meals.clientBalanceRub),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MoskvionokBlue
-                    )
-                }
-            }
-
-            DashboardBlockType.COLLEGE_STUDENT_CARD -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Badge,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Студенческий · QR и билет",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            DashboardBlockType.COLLEGE_GRADEBOOK_CARD -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (profile.gradeBookNumber.isNotBlank()) {
-                            "Зачётка № ${profile.gradeBookNumber}"
-                        } else {
-                            "Зачётка · Аттестация и ГИА"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -1279,37 +1207,6 @@ private fun DashboardBlockMiniPreview(
                 }
             }
 
-            DashboardBlockType.VACATIONS -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WbSunny,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Ближайшие каникулы",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Text(
-                        text = "Календарь",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-            }
         }
     }
 }
@@ -1387,9 +1284,7 @@ fun AddDashboardBlockMenuPreview() {
             AddDashboardBlockMenu(
                 visible = true,
                 availableBlocks = listOf(
-                    DashboardBlockType.RECENT_MARKS,
-                    DashboardBlockType.MEALS_CARD,
-                    DashboardBlockType.VACATIONS
+                    DashboardBlockType.RECENT_MARKS
                 ),
                 isLayoutModified = true,
                 profile = StudentProfile(firstName = "Александр", className = "10 «А»"),

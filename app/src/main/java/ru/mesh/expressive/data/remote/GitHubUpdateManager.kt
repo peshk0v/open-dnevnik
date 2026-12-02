@@ -11,12 +11,15 @@ import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import ru.mesh.expressive.BuildConfig
+import ru.mesh.expressive.MeshApplication
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -25,13 +28,15 @@ data class GitHubReleaseInfo(
     val name: String,
     val body: String,
     val htmlUrl: String,
-    val apkDownloadUrl: String?
+    val apkDownloadUrl: String?,
+    val publishedAt: String = ""
 )
 
 class GitHubUpdateManager {
 
     companion object {
-        private const val GITHUB_REPO = "ametistik1337/mesh_expressive"
+        private const val GITHUB_REPO = "peshk0v/open-dnevnik"
+        private const val USER_AGENT = "Dnevnik-Android"
         private const val PARALLEL_CHUNKS = 6
         private const val MIN_PARALLEL_BYTES = 1024L * 1024L
         private const val BUFFER_SIZE = 32 * 1024
@@ -52,51 +57,86 @@ class GitHubUpdateManager {
             .build()
     }
 
-    suspend fun checkForUpdates(): GitHubReleaseInfo? = withContext(Dispatchers.IO) {
-        try {
-            val url = URL("https://api.github.com/repos/$GITHUB_REPO/releases/latest")
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 8000
-                readTimeout = 8000
-                setRequestProperty("User-Agent", "MeshExpressive-Android")
-                setRequestProperty("Accept", "application/vnd.github+json")
-            }
+    suspend fun checkForUpdates(includePrerelease: Boolean = false): GitHubReleaseInfo? =
+        withContext(Dispatchers.IO) {
+            try {
+                val url = URL("https://api.github.com/repos/$GITHUB_REPO/releases?per_page=10")
+                val connection = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    setRequestProperty("User-Agent", USER_AGENT)
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                }
 
-            if (connection.responseCode in 200..299) {
+                if (connection.responseCode !in 200..299) return@withContext null
+
                 val responseText = connection.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(responseText)
-                val tagName = json.optString("tag_name", "")
-                val name = json.optString("name", tagName)
-                val body = json.optString("body", "")
-                val htmlUrl = json.optString("html_url", "https://github.com/$GITHUB_REPO/releases/latest")
-
-                var apkDownloadUrl: String? = null
-                val assets = json.optJSONArray("assets")
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        val assetName = asset.optString("name", "")
-                        if (assetName.endsWith(".apk", ignoreCase = true)) {
-                            apkDownloadUrl = if (asset.has("browser_download_url")) asset.getString("browser_download_url") else null
-                            break
-                        }
+                val releases = JSONArray(responseText)
+                val candidates = buildList {
+                    for (i in 0 until releases.length()) {
+                        val release = releases.getJSONObject(i)
+                        if (release.optBoolean("draft", false)) continue
+                        if (release.optBoolean("prerelease", false) && !includePrerelease) continue
+                        add(release.toReleaseInfo())
                     }
                 }
+                val latest = candidates.maxWithOrNull(
+                    compareBy<GitHubReleaseInfo> { parsePublishTime(it.publishedAt) }
+                        .thenBy { it.publishedAt }
+                ) ?: return@withContext null
 
-                val currentVersion = BuildConfig.VERSION_NAME
-                if (isNewerVersion(tagName, currentVersion)) {
-                    return@withContext GitHubReleaseInfo(
-                        tagName = tagName,
-                        name = name,
-                        body = body,
-                        htmlUrl = htmlUrl,
-                        apkDownloadUrl = apkDownloadUrl
-                    )
+                val publishedAtMillis = parsePublishTime(latest.publishedAt)
+                val installedAtMillis = installedAtMillis()
+                if (publishedAtMillis > 0L && installedAtMillis > 0L) {
+                    return@withContext if (publishedAtMillis > installedAtMillis) latest else null
+                }
+
+                if (isNewerVersion(latest.tagName, BuildConfig.VERSION_NAME)) {
+                    return@withContext latest
+                }
+            } catch (_: Exception) {}
+            null
+        }
+
+    private fun JSONObject.toReleaseInfo(): GitHubReleaseInfo {
+        val tagName = optString("tag_name", "")
+        var apkDownloadUrl: String? = null
+        val assets = optJSONArray("assets")
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val asset = assets.getJSONObject(i)
+                val assetName = asset.optString("name", "")
+                if (assetName.endsWith(".apk", ignoreCase = true)) {
+                    apkDownloadUrl = if (asset.has("browser_download_url")) {
+                        asset.getString("browser_download_url")
+                    } else {
+                        null
+                    }
+                    break
                 }
             }
-        } catch (_: Exception) {}
-        null
+        }
+        return GitHubReleaseInfo(
+            tagName = tagName,
+            name = optString("name", tagName),
+            body = optString("body", ""),
+            htmlUrl = optString("html_url", "https://github.com/$GITHUB_REPO/releases"),
+            apkDownloadUrl = apkDownloadUrl,
+            publishedAt = optString("published_at", "")
+        )
+    }
+
+    private fun parsePublishTime(value: String): Long = runCatching {
+        Instant.parse(value.trim()).toEpochMilli()
+    }.getOrDefault(0L)
+
+    @Suppress("DEPRECATION")
+    private fun installedAtMillis(): Long {
+        val context = MeshApplication.appContext ?: return 0L
+        return runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        }.getOrDefault(0L)
     }
 
     fun isNewerVersion(remoteTag: String, currentVersion: String): Boolean {
@@ -124,8 +164,8 @@ class GitHubUpdateManager {
         onProgress: (Float) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
         val safeTag = tagName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        val outFile = File(context.cacheDir, "mesh_update_$safeTag.apk")
-        val tempFile = File(context.cacheDir, "mesh_update_$safeTag.apk.part")
+        val outFile = File(context.cacheDir, "dnevnik_update_$safeTag.apk")
+        val tempFile = File(context.cacheDir, "dnevnik_update_$safeTag.apk.part")
         if (outFile.exists()) outFile.delete()
         if (tempFile.exists()) tempFile.delete()
 
@@ -174,7 +214,7 @@ class GitHubUpdateManager {
             val req = Request.Builder()
                 .url(url)
                 .head()
-                .addHeader("User-Agent", "MeshExpressive-Android")
+                .addHeader("User-Agent", USER_AGENT)
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return null
@@ -213,7 +253,7 @@ class GitHubUpdateManager {
             async(Dispatchers.IO) {
                 val req = Request.Builder()
                     .url(url)
-                    .addHeader("User-Agent", "MeshExpressive-Android")
+                    .addHeader("User-Agent", USER_AGENT)
                     .addHeader("Range", "bytes=$start-$end")
                     .build()
                 client.newCall(req).execute().use { resp ->
@@ -256,7 +296,7 @@ class GitHubUpdateManager {
     ) {
         val req = Request.Builder()
             .url(url)
-            .addHeader("User-Agent", "MeshExpressive-Android")
+            .addHeader("User-Agent", USER_AGENT)
             .build()
         client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {

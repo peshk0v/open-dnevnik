@@ -1,5 +1,11 @@
 package ru.mesh.expressive.data.repository
 
+// TODO(dnevnik-migration): MeshRepository still acts as the shared state holder used by the
+// Dashboard/Schedule/Homework/Marks screens and delegates MESH-only data sources. МЭШ-сетевые
+// вызовы здесь достижимы только при наличии МЭШ-сессии (sessionManager.isLoggedIn); вход в
+// приложении теперь только через Дневник.ру. Полностью удалить этот класс после перевода
+// оставшихся экранов на Dnevnik-репозитории без промежуточного MESH-состояния.
+
 import okhttp3.MediaType.Companion.toMediaType
 
 import kotlinx.coroutines.CoroutineScope
@@ -212,334 +218,6 @@ internal fun isCurrentUserRatingItem(
     return false
 }
 
-object DemoMockDataProvider {
-    val studentProfile = StudentProfile(
-        id = "demo_student_1",
-        personId = 999001L,
-        contingentGuid = "00000000-0000-0000-0000-000000000001",
-        classUid = "demo_class_uid_1",
-        classUnitId = 10001L,
-        classLevelId = 8,
-        firstName = "Алексей",
-        lastName = "Смирнов",
-        middleName = "Иванович",
-        className = "8-Б",
-        schoolName = "ГБОУ Лицей № 1580",
-        gpa = 4.67
-    )
-
-    val scheduleToday = listOf(
-        LessonScheduleItem(
-            id = "demo_1",
-            subject = "Алгебра",
-            lessonNumber = 1,
-            startTime = "08:30",
-            endTime = "09:15",
-            room = "Каб. 304",
-            teacherName = "Иванова Е.А.",
-            mark = 5,
-            rawMark = "5*",
-            isPointCorrected = true,
-            hasCorrection = true,
-            markWeight = 1.5,
-            markControlForm = "Контрольная работа",
-            markComment = "Работа пересдана, точка исправлена на отлично",
-            homework = "№ 244 (а, б), № 248"
-        ),
-        LessonScheduleItem(
-            id = "demo_2",
-            subject = "Физика",
-            lessonNumber = 2,
-            startTime = "09:30",
-            endTime = "10:15",
-            room = "Каб. 210",
-            teacherName = "Петров С.В.",
-            homework = "Параграф 14, вопросы 1-5"
-        ),
-        LessonScheduleItem(
-            id = "demo_3",
-            subject = "Русский язык",
-            lessonNumber = 3,
-            startTime = "10:35",
-            endTime = "11:20",
-            room = "Каб. 412",
-            teacherName = "Смирнова О.Н.",
-            mark = 4,
-            homework = "Упр. 118 по заданию"
-        ),
-        LessonScheduleItem(
-            id = "demo_4",
-            subject = "Литература",
-            lessonNumber = 4,
-            startTime = "11:40",
-            endTime = "12:25",
-            room = "Каб. 412",
-            teacherName = "Смирнова О.Н.",
-            homework = "Читать гл. 3-4"
-        ),
-        LessonScheduleItem(
-            id = "demo_5",
-            subject = "История",
-            lessonNumber = 5,
-            startTime = "12:45",
-            endTime = "13:30",
-            room = "Каб. 108",
-            teacherName = "Ковалев Д.М.",
-            mark = 5,
-            homework = "Конспект в тетради"
-        ),
-        LessonScheduleItem(
-            id = "demo_pt",
-            subject = "Химия",
-            lessonNumber = 6,
-            startTime = "13:45",
-            endTime = "14:30",
-            room = "Каб. 302",
-            teacherName = "Морозова Т.В.",
-            rawMark = "•",
-            isPoint = true,
-            pointDate = "2026-12-15",
-            markControlForm = "Самостоятельная работа",
-            homework = "Таблица растворимости"
-        )
-    )
-
-    val homeworkList = listOf(
-        HomeworkItem(
-            id = "hw_1",
-            subject = "Алгебра",
-            description = "№ 244 (а, б), № 248 на стр. 62",
-            date = "18 августа",
-            dueDate = "19 августа",
-            isDone = false
-        ),
-        HomeworkItem(
-            id = "hw_2",
-            subject = "Физика",
-            description = "Параграф 14, ответить на вопросы в конце",
-            date = "18 августа",
-            dueDate = "19 августа",
-            isDone = true
-        )
-    )
-
-    val subjectSummaries = listOf(
-        SubjectSummary(
-            subject = "Алгебра",
-            averageMark = 4.80,
-            finalMark = "5",
-            marks = listOf(
-                MarkItem(
-                    id = "m1",
-                    subject = "Алгебра",
-                    value = 5,
-                    rawValue = "5*",
-                    weight = 1.5,
-                    date = "15.08",
-                    topic = "Квадратные уравнения",
-                    controlFormName = "Контрольная работа",
-                    comment = "Работа пересдана, точка закрыта на отлично",
-                    isPointCorrected = true,
-                    hasCorrection = true
-                ),
-                MarkItem(id = "m2", subject = "Алгебра", value = 5, weight = 1.5, date = "12.08", topic = "Контрольная работа", isExam = true),
-                MarkItem(id = "m3", subject = "Алгебра", value = 4, weight = 1.0, date = "08.08", topic = "Самостоятельная работа"),
-                MarkItem(
-                    id = "m_pt",
-                    subject = "Алгебра",
-                    value = 0,
-                    rawValue = ".",
-                    weight = 1.0,
-                    date = "18.08",
-                    topic = "Тест по формулам",
-                    isPoint = true,
-                    pointDate = "2026-12-15"
-                )
-            ),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 4.80, value = "4.80", fixedValue = "5"),
-                SubjectPeriodInfo(title = "2 четверть", average = 4.75, value = "4.75", fixedValue = null)
-            ),
-            targetMark = 4.60,
-            teacher = "Иванова Е.А."
-        ),
-        SubjectSummary(
-            subject = "Физическая культура",
-            averageMark = 0.0,
-            finalMark = "З",
-            marks = listOf(
-                MarkItem(id = "m_pe1", subject = "Физическая культура", value = 5, rawValue = "З", weight = 1.0, date = "14.08", topic = "Нормативы ГТО")
-            ),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 0.0, value = "", fixedValue = "З"),
-                SubjectPeriodInfo(title = "2 четверть", average = 0.0, value = "", fixedValue = null)
-            ),
-            teacher = "Семенов В.А."
-        ),
-        SubjectSummary(
-            subject = "Изобразительное искусство",
-            averageMark = 0.0,
-            finalMark = "А",
-            marks = listOf(
-                MarkItem(id = "m_art1", subject = "Изобразительное искусство", value = 5, rawValue = "А", weight = 1.0, date = "13.08", topic = "Натюрморт акварелью")
-            ),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 0.0, value = "", fixedValue = "А"),
-                SubjectPeriodInfo(title = "2 четверть", average = 0.0, value = "", fixedValue = null)
-            ),
-            teacher = "Кузнецова Е.П."
-        ),
-        SubjectSummary(
-            subject = "ОБЖ",
-            averageMark = 0.0,
-            finalMark = "ОСВ",
-            marks = emptyList(),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 0.0, value = "", fixedValue = "ОСВ")
-            ),
-            teacher = "Громов А.С."
-        ),
-        SubjectSummary(
-            subject = "Физика",
-            averageMark = 4.50,
-            finalMark = "4",
-            marks = listOf(
-                MarkItem(id = "m4", subject = "Физика", value = 5, weight = 1.0, date = "14.08", topic = "Законы Ньютона"),
-                MarkItem(id = "m5", subject = "Физика", value = 4, weight = 1.0, date = "10.08", topic = "Лабораторная работа")
-            ),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 4.50, value = "4.50", fixedValue = "4")
-            ),
-            targetMark = 4.60,
-            teacher = "Петров С.В."
-        ),
-        SubjectSummary(
-            subject = "Русский язык",
-            averageMark = 4.70,
-            finalMark = "5",
-            marks = listOf(
-                MarkItem(id = "m6", subject = "Русский язык", value = 5, weight = 1.0, date = "16.08", topic = "Причастный оборот"),
-                MarkItem(id = "m7", subject = "Русский язык", value = 4, weight = 1.0, date = "11.08", topic = "Диктант")
-            ),
-            periods = listOf(
-                SubjectPeriodInfo(title = "1 четверть", average = 4.70, value = "4.70", fixedValue = "5")
-            ),
-            targetMark = 4.60,
-            teacher = "Смирнова О.Н."
-        )
-    )
-
-    val gamificationProfile = GamificationProfile(
-        id = 10001L,
-        gamificationId = "DEMO1001",
-        coinsCount = 50,
-        coinsSpent = 120,
-        level = 3,
-        currentXp = 450,
-        nextLevelXp = 1000,
-        dailyGiftAvailable = true,
-        infiniteStarsOverride = false
-    )
-
-    val starLeaders = listOf(
-        StarLeaderItem(rank = 1, name = "Алексей Смирнов (Вы)", className = "8-Б", spentStars = 120, gamificationId = "DEMO1001", isCurrentUser = true),
-        StarLeaderItem(rank = 2, name = "Дарья В.", className = "8-Б", spentStars = 80, gamificationId = "DEMO1002"),
-        StarLeaderItem(rank = 3, name = "Иван К.", className = "8-Б", spentStars = 50, gamificationId = "DEMO1003"),
-        StarLeaderItem(rank = 4, name = "Мария П.", className = "8-Б", spentStars = 30, gamificationId = "DEMO1004"),
-        StarLeaderItem(rank = 5, name = "Никита С.", className = "8-Б", spentStars = 0, gamificationId = "DEMO1005")
-    )
-
-    val classmates = listOf(
-        ClassmateItem(profileId = 1L, gamificationId = "DEMO1001", firstName = "Алексей", lastName = "Смирнов", rank = 1, spentStars = 120, isCurrentUser = true),
-        ClassmateItem(profileId = 2L, gamificationId = "DEMO1002", firstName = "Дарья", lastName = "Васильева", rank = 2, spentStars = 80, isBirthdayToday = true),
-        ClassmateItem(profileId = 3L, gamificationId = "DEMO1003", firstName = "Иван", lastName = "Кузнецов", rank = 3, spentStars = 50),
-        ClassmateItem(profileId = 4L, gamificationId = "DEMO1004", firstName = "Мария", lastName = "Попова", rank = 4, spentStars = 30),
-        ClassmateItem(profileId = 5L, gamificationId = "DEMO1005", firstName = "Никита", lastName = "Соколов", rank = 5, spentStars = 0)
-    )
-
-    val rewards = listOf(
-        RewardItem(id = "306", title = "Брдыщ", costStars = 150, remainingStock = 3352, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Brdish_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Brdish_160.png"),
-        RewardItem(id = "305", title = "Манул", costStars = 250, remainingStock = 3266, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Manul_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Manul_kid_1600.png"),
-        RewardItem(id = "304", title = "Черемша", costStars = 250, remainingStock = 4525, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Cheremsha_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Cheremsha_160.png"),
-        RewardItem(id = "303", title = "Гиацинт", costStars = 200, remainingStock = 2547, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Гиацинт.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Гиацинт_160.png"),
-        RewardItem(id = "302", title = "Робот на ДР", costStars = 200, remainingStock = 3354, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Robot_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Robot_kid_160.png"),
-        RewardItem(id = "301", title = "НЛО и Корова", costStars = 200, remainingStock = 2525, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/NLO_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/NLO_kid_160.png"),
-        RewardItem(id = "300", title = "Сова МЭШ", costStars = 200, remainingStock = 3990, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Owl_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Owl_kid_160.png"),
-        RewardItem(id = "298", title = "Гитара", costStars = 200, remainingStock = 3765, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Guitar_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Guitar_kid_160.png"),
-        RewardItem(id = "297", title = "Дракон", costStars = 200, remainingStock = 3906, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Dinosaur_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Dinosaur_kid_160.png"),
-        RewardItem(id = "296", title = "Гусь", costStars = 200, remainingStock = 1179, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Goose_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Goose_kid_160.png"),
-        RewardItem(id = "295", title = "Котик с флагом", costStars = 200, remainingStock = 3949, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Cat_flag_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Cat_flag_kid_160.png"),
-        RewardItem(id = "294", title = "Капибара в ванной", costStars = 200, remainingStock = 3105, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Capibara_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Capibara_kid_160.png"),
-        RewardItem(id = "293", title = "Кактус", costStars = 200, remainingStock = 4367, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Cactus_kid_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Cactus_kid_160.png"),
-        RewardItem(id = "281", title = "Баскетбол", costStars = 20, remainingStock = 179, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Basketball.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Basketball_160.png"),
-        RewardItem(id = "60", title = "Геймпад", costStars = 25, remainingStock = 131002, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Joystick_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Joystick_160.png"),
-        RewardItem(id = "59", title = "Футбол", costStars = 25, remainingStock = 127402, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Football_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Football_160.png"),
-        RewardItem(id = "56", title = "Холодная роза", costStars = 30, remainingStock = 19248, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/Frozen_Rose_160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Frozen_Rose_160.png"),
-        RewardItem(id = "46", title = "Букет", costStars = 25, remainingStock = 101291, animationUrl = "https://school.mos.ru/storage/gamification/rewards/animations/flower-160.webp", iconName = "https://school.mos.ru/storage/gamification/rewards/images/small/Floweer_160.png")
-    )
-
-    val works = listOf(
-        WorkItem(id = "w_1", title = "ЦДЗ: Проверочный тест по алгебре", description = "Выполнить интерактивное тестирование", rewardStars = 50, state = "ACCESSIBLE", isPointsAvailable = true),
-        WorkItem(id = "w_2", title = "ЦДЗ: Лабораторный опрос по физике", description = "Ответить на вопросы к уроку", rewardStars = 50, state = "ACCESSIBLE", isPointsAvailable = true)
-    )
-
-    val mealsBalance = MealsBalance(
-        clientBalanceRub = 150.00,
-        dailyLimitRub = 300.00,
-        hotMealSubscribed = true,
-        cardId = "770012345",
-        transactions = listOf(
-            MealTransaction(id = "tx1", title = "Буфет (Обед комплексный)", amountRub = 120.00, timestamp = "18.08 12:10", isDebit = true),
-            MealTransaction(id = "tx2", title = "Пополнение счета", amountRub = 500.00, timestamp = "17.08 18:40", isDebit = false)
-        )
-    )
-
-    val ratingInfo = RatingInfo(classRank = 3, totalInClass = 28, parallelRank = 12, totalInParallel = 115, score = 88, rankChange = 2)
-
-    val attendance = AttendanceSummary(
-        totalLessons = 48,
-        attendedLessons = 46,
-        excusedAbsences = 2,
-        unexcusedAbsences = 0,
-        percentage = 95.8,
-        emiasCertificates = listOf(
-            EmiasRecord(
-                id = "3829104",
-                certificateNumber = "Справка 095/у №3829104",
-                clinicName = "Детская городская поликлиника №125 ДЗМ",
-                startDate = "2026-01-15",
-                endDate = "2026-01-22",
-                diagnosis = "ОРВИ, острый ринофарингит",
-                physicalCultureExemptionUntil = "2026-02-05",
-                status = "Действительна"
-            )
-        ),
-        visits = listOf(
-            SchoolVisitRecord(
-                date = "Сегодня, 3 сентября",
-                timeIn = "08:14",
-                timeOut = "15:20",
-                duration = "7 ч 6 мин",
-                isCurrentlyInSchool = false
-            ),
-            SchoolVisitRecord(
-                date = "Вчера, 2 сентября",
-                timeIn = "08:22",
-                timeOut = "14:45",
-                duration = "6 ч 23 мин",
-                isCurrentlyInSchool = false
-            ),
-            SchoolVisitRecord(
-                date = "Понедельник, 1 сентября",
-                timeIn = "08:30",
-                timeOut = "12:15",
-                duration = "3 ч 45 мин",
-                isCurrentlyInSchool = false
-            )
-        )
-    )
-}
-
 class MeshRepository(val sessionManager: SessionManager) {
 
     private val _studentProfile = MutableStateFlow(StudentProfile())
@@ -575,7 +253,7 @@ class MeshRepository(val sessionManager: SessionManager) {
 
     private val launchUrlCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
 
-    private val _rewards = MutableStateFlow<List<RewardItem>>(DemoMockDataProvider.rewards)
+    private val _rewards = MutableStateFlow<List<RewardItem>>(emptyList())
     val rewards: StateFlow<List<RewardItem>> = _rewards.asStateFlow()
 
     private val _profileRewards = MutableStateFlow<List<ProfileRewardItem>>(emptyList())
@@ -852,7 +530,7 @@ class MeshRepository(val sessionManager: SessionManager) {
                 fetchRemoteData()
             }
         } else {
-            loadDemoData()
+            clearToEmpty()
         }
     }
 
@@ -3713,23 +3391,6 @@ class MeshRepository(val sessionManager: SessionManager) {
         }
     }
 
-    private fun loadDemoData() {
-        _studentProfile.value = DemoMockDataProvider.studentProfile
-        _scheduleToday.value = DemoMockDataProvider.scheduleToday
-        _scheduleTomorrow.value = emptyList()
-        _homeworkList.value = DemoMockDataProvider.homeworkList
-        _subjectSummaries.value = DemoMockDataProvider.subjectSummaries
-        _gamificationProfile.value = DemoMockDataProvider.gamificationProfile
-        _starLeaders.value = DemoMockDataProvider.starLeaders
-        _classmates.value = DemoMockDataProvider.classmates
-        _rewards.value = DemoMockDataProvider.rewards
-        _works.value = DemoMockDataProvider.works
-        _mealsBalance.value = DemoMockDataProvider.mealsBalance
-        _ratingInfo.value = DemoMockDataProvider.ratingInfo
-        _attendance.value = DemoMockDataProvider.attendance
-        _softSkillsState.value = SoftSkillsDataMapper.buildDemoState()
-    }
-
     suspend fun claimDailyGift(): String = withContext(Dispatchers.IO) {
         val token = sessionManager.authToken
         if (token.isNullOrBlank()) {
@@ -6371,7 +6032,7 @@ class MeshRepository(val sessionManager: SessionManager) {
         _epguSyncError.value = null
         _workbookState.value = WorkbookUiState()
         _cachedLessonRanksMap.clear()
-        loadDemoData()
+        clearToEmpty()
     }
 
     private fun updateMergedAttendance(

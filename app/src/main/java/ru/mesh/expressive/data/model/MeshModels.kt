@@ -19,6 +19,7 @@ data class StudentProfile(
     val firstName: String = "",
     val lastName: String = "",
     val middleName: String = "",
+    val greetingName: String = "",
     val className: String = "",
     val schoolName: String = "",
     val gpa: Double = 0.0,
@@ -28,7 +29,17 @@ data class StudentProfile(
     val gradeBookDate: String = "",
     val professionSpecialtyName: String = "",
     val professionSpecialtyCode: String = ""
-)
+) {
+    val preferredGreetingName: String
+        get() {
+            greetingName.trim().takeIf { it.isNotBlank() }?.let { return it }
+            val first = firstName.trim()
+            if (first.length > 1 && !first.contains('.')) return first
+            val last = lastName.trim()
+            if (last.length > 1 && !last.contains('.')) return last
+            return first
+        }
+}
 
 /**
  * Элемент расписания уроков
@@ -1788,26 +1799,16 @@ enum class DashboardBlockType(
 ) {
     PROFILE_HEADER("Профиль", "Имя, класс и учебное заведение", isCompact = false),
     GPA_CARD("Средний балл", "Текущий средний балл и переход к оценкам", isCompact = true),
-    MEALS_CARD("Москвёнок", "Баланс карты питания", isCompact = true),
-    COLLEGE_STUDENT_CARD("Студенческий", "QR-код и номер билета", isCompact = true, collegeOnly = true),
-    COLLEGE_GRADEBOOK_CARD("Зачётка", "Аттестация и ГИА", isCompact = true, collegeOnly = true),
     RECENT_MARKS("Последние оценки", "Горизонтальная лента с указанием предмета", isCompact = false),
     SCHEDULE("Расписание", "Уроки на сегодня и завтра", isCompact = false),
-    HOMEWORK("Домашние задания", "Ближайшие невыполненные задания", isCompact = false),
-    VACATIONS("Каникулы", "Ближайший период отдыха", isCompact = false);
+    HOMEWORK("Домашние задания", "Ближайшие невыполненные задания", isCompact = false);
 
     companion object {
         fun defaultOrder(isCollegeRegion: Boolean): List<DashboardBlockType> = buildList {
             add(PROFILE_HEADER)
             add(GPA_CARD)
-            add(MEALS_CARD)
-            if (isCollegeRegion) {
-                add(COLLEGE_STUDENT_CARD)
-                add(COLLEGE_GRADEBOOK_CARD)
-            }
             add(SCHEDULE)
             add(HOMEWORK)
-            add(VACATIONS)
         }
     }
 }

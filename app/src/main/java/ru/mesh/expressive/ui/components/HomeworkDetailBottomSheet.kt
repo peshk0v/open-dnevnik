@@ -34,6 +34,7 @@ import ru.mesh.expressive.util.DateUtils
 fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
     val selectedHw by viewModel.selectedHomeworkForDetails.collectAsState()
     val isLoadingMaterials by viewModel.isLoadingHomeworkMaterials.collectAsState()
+    val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
@@ -242,7 +243,7 @@ fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Задано на урок: $targetText",
+                                    text = ru.mesh.expressive.util.LessonVocabulary.assignedOnLesson(targetText, isCollegeRegion),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -368,7 +369,7 @@ fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
                                         )
                                         Text(
                                             text = when {
-                                                !hw.digitalTestUrl.isNullOrBlank() -> "Задание из библиотеки МЭШ"
+                                                !hw.digitalTestUrl.isNullOrBlank() -> "Задание с цифровыми материалами"
                                                 isLoadingMaterials -> "Загружаем ссылку на задание..."
                                                 else -> "Не удалось получить ссылку на тест"
                                             },
@@ -441,14 +442,6 @@ fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
                         isFile = true
                     )
                 }).distinctBy { it.url ?: it.title }
-
-                if (allTeacherFiles.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TeacherAttachmentsSection(
-                        files = allTeacherFiles,
-                        viewModel = viewModel
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 

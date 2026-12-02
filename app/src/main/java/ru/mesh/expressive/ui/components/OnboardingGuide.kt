@@ -234,7 +234,7 @@ fun OnboardingGuideOverlay(
         listOf(
             SpotlightGuideStep(
                 title = "Боковое меню",
-                description = "Нажмите на иконку меню в левом верхнем углу, чтобы открыть все разделы: Рейтинг параллели, Мой класс, Посещаемость, Москвёнок и Настройки.",
+                description = "Нажмите на иконку меню в левом верхнем углу, чтобы открыть расписание, задания, оценки и настройки.",
                 icon = Icons.Rounded.Menu,
                 arrowDirection = ArrowDirection.TOP_LEFT
             ),

@@ -102,6 +102,11 @@ private fun installApkFile(context: Context, apkFile: File): Boolean {
     }
 }
 
+private fun formatReleaseDate(raw: String): String = runCatching {
+    java.time.OffsetDateTime.parse(raw)
+        .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+}.getOrElse { raw.substringBefore('T') }
+
 @Composable
 fun UpdateAvailableDialog(
     releaseInfo: GitHubReleaseInfo,
@@ -221,6 +226,14 @@ fun UpdateAvailableDialog(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                if (releaseInfo.publishedAt.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Опубликовано ${formatReleaseDate(releaseInfo.publishedAt)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

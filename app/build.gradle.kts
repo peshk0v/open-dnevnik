@@ -22,8 +22,8 @@ android {
         applicationId = "ru.mesh.expressive"
         minSdk = 26
         targetSdk = 34
-        versionCode = 40
-        versionName = "2.9.4"
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 40
+        versionName = project.findProperty("versionName") as String? ?: "2.9.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -109,6 +109,9 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("com.google.zxing:core:3.5.4")
+
+    // HTML parsing for dnevnik.ru pages where JSON API is unavailable
+    implementation("org.jsoup:jsoup:1.21.1")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")

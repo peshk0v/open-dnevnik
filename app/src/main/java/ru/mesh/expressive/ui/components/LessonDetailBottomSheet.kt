@@ -51,6 +51,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
     val isLoading by viewModel.isLessonDetailsLoading.collectAsState()
     val isUploadingWorkPhoto by viewModel.isUploadingWorkPhoto.collectAsState()
     val uploadedWorkPhotosMap by viewModel.uploadedWorkPhotos.collectAsState()
+    val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val workPhotoUploadError by viewModel.workPhotoUploadError.collectAsState()
     val context = LocalContext.current
 
@@ -462,7 +463,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Тема урока",
+                                        text = ru.mesh.expressive.util.LessonVocabulary.topicTitle(isCollegeRegion),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -523,7 +524,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Заданное на этот урок задание",
+                                        text = ru.mesh.expressive.util.LessonVocabulary.assignedHomeworkTitle(isCollegeRegion),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary
@@ -556,7 +557,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                                 )
                             } else {
                                 Text(
-                                    text = "Домашнее задание на этот урок не задано",
+                                    text = ru.mesh.expressive.util.LessonVocabulary.noHomework(isCollegeRegion),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
@@ -609,15 +610,6 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                     }
                 }
 
-                // Teacher Files Card
-                if (normalizedLessonFiles.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TeacherAttachmentsSection(
-                        files = normalizedLessonFiles,
-                        viewModel = viewModel
-                    )
-                }
-
                 // Student Work Photo Attachment Card
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(
@@ -640,7 +632,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Фото работы к уроку",
+                                    text = ru.mesh.expressive.util.LessonVocabulary.workPhotoTitle(isCollegeRegion),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -993,6 +985,7 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MarkDetailBottomSheet(viewModel: MeshMainViewModel) {
+    val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val selectedMarkLesson by viewModel.selectedMarkLesson.collectAsState()
     val detailedMark by viewModel.selectedMarkDetailed.collectAsState()
     val isDetailedLoading by viewModel.isMarkDetailedLoading.collectAsState()
@@ -1621,7 +1614,7 @@ fun MarkDetailBottomSheet(viewModel: MeshMainViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = if (distributions.isNotEmpty()) "Оценки класса за работу" else "Рейтинг класса за урок",
+                        text = if (distributions.isNotEmpty()) "Оценки класса за работу" else ru.mesh.expressive.util.LessonVocabulary.classRatingForLesson(isCollegeRegion),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface

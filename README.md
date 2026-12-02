@@ -1,6 +1,6 @@
-# Дневник МЭШ Expressive
+# Дневник
 
-Быстрый, приватный клиент Московской электронной школы в дизайн-системе Material Design 3 Expressive с нулевым количеством встроенных трекеров.
+Быстрый, приватный клиент Дневник.ру в дизайн-системе Material Design 3 Expressive с нулевым количеством встроенных трекеров.
 
 [![Последний релиз](https://img.shields.io/github/v/release/ametistik1337/mesh_expressive?label=версия&color=2563EB)](https://github.com/ametistik1337/mesh_expressive/releases/latest)
 [![Платформа](https://img.shields.io/badge/Платформа-Android_8.0+-3DDC84.svg)](https://www.android.com/)

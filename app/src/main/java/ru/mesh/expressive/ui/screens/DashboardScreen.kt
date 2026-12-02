@@ -88,8 +88,9 @@ fun DashboardScreen(
     val isEditMode by viewModel.isDashboardEditMode.collectAsState()
     val isLayoutModified by viewModel.isDashboardLayoutModified.collectAsState()
     val recentMarks by viewModel.recentMarks.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
-    val isCollegeMode = isCollegeRegion || viewModel.sessionManager.epguIsCollege
+    val isCollegeMode = isCollegeRegion
 
     val todayIso = remember { java.time.LocalDate.now().toString() }
     val tomorrowIso = remember { java.time.LocalDate.now().plusDays(1).toString() }
@@ -117,7 +118,8 @@ fun DashboardScreen(
         activeGpa = activeGpa,
         epguSyncError = epguSyncError,
         isCollegeRegion = isCollegeRegion,
-        isLoggedIn = viewModel.isLoggedIn,
+        isLoggedIn = viewModel.isLoggedIn || viewModel.sessionManager.isDnevnikLoggedIn,
+        isDnevnikOffline = isDnevnikOffline,
         dashboardBlocks = dashboardBlocks,
         recentMarks = recentMarks,
         isEditMode = isEditMode,
@@ -134,12 +136,6 @@ fun DashboardScreen(
         onAddBlock = { viewModel.addDashboardBlock(it) },
         onResetBlocks = { viewModel.resetDashboardBlocks() },
         onExitEditMode = { viewModel.exitDashboardEditMode() },
-        vacationsCard = { editMode ->
-            ru.mesh.expressive.ui.components.VacationsCard(
-                viewModel = viewModel,
-                showPlaceholderWhenEmpty = editMode
-            )
-        }
     )
 }
 
@@ -158,6 +154,7 @@ fun DashboardContent(
     epguSyncError: String? = null,
     isCollegeRegion: Boolean = false,
     isLoggedIn: Boolean,
+    isDnevnikOffline: Boolean = false,
     dashboardBlocks: List<DashboardBlockType> = DashboardBlockType.defaultOrder(isCollegeRegion),
     recentMarks: List<MarkItem> = emptyList(),
     isEditMode: Boolean = false,
@@ -174,7 +171,6 @@ fun DashboardContent(
     onAddBlock: (DashboardBlockType) -> Unit = {},
     onResetBlocks: () -> Unit = {},
     onExitEditMode: () -> Unit = {},
-    vacationsCard: @Composable (Boolean) -> Unit = {}
 ) {
     val nextSchoolDayInfo = remember { computeNextSchoolDayInfo() }
     val dayTitle = nextSchoolDayInfo.dayTitle
@@ -239,9 +235,9 @@ fun DashboardContent(
         val target = pendingScrollToBlock ?: return@LaunchedEffect
         val idx = dashboardBlocks.indexOf(target)
         if (idx >= 0) {
-            val itemOffset = if (!epguSyncError.isNullOrBlank()) 1 else 0
-            val demoOffset = if (!isLoggedIn) 1 else 0
-            gridState.animateScrollToItem(idx + itemOffset + demoOffset)
+            val itemOffset = (if (!epguSyncError.isNullOrBlank()) 1 else 0) +
+                (if (isDnevnikOffline) 1 else 0)
+            gridState.animateScrollToItem(idx + itemOffset)
             pendingScrollToBlock = null
         }
     }
@@ -316,6 +312,46 @@ fun DashboardContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)
             ) {
+                if (isDnevnikOffline) {
+                    item(key = "dnevnik_offline", span = { GridItemSpan(2) }) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = ExpressiveCardShape,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CloudOff,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "Офлайн: показаны сохранённые данные",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                TextButton(onClick = onRefresh) {
+                                    Text("Обновить")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (!epguSyncError.isNullOrBlank()) {
                     item(key = "epgu_sync_error", span = { GridItemSpan(2) }) {
                         Card(
@@ -341,59 +377,6 @@ fun DashboardContent(
                                 TextButton(onClick = onRefresh) {
                                     Text("Повторить")
                                 }
-                            }
-                        }
-                    }
-                }
-
-                if (!isLoggedIn) {
-                    item(key = "demo_banner", span = { GridItemSpan(2) }) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(ExpressiveCardShape)
-                                .clickable(enabled = !isEditMode) { onNavigate(MainTab.AUTH) },
-                            shape = ExpressiveCardShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Info,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = "Демонстрационный режим",
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                                        )
-                                        Text(
-                                            text = "Данные вымышлены. Нажмите для входа через mos.ru",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
                             }
                         }
                     }
@@ -454,8 +437,8 @@ fun DashboardContent(
                     }
                     val pairedCompactHeight: Dp? = when {
                         spanCount != 1 -> null
-                        block == DashboardBlockType.GPA_CARD || block == DashboardBlockType.MEALS_CARD -> 140.dp
-                        partnerBlock == DashboardBlockType.GPA_CARD || partnerBlock == DashboardBlockType.MEALS_CARD -> 140.dp
+                        block == DashboardBlockType.GPA_CARD -> 140.dp
+                        partnerBlock == DashboardBlockType.GPA_CARD -> 140.dp
                         else -> 86.dp
                     }
 
@@ -568,7 +551,7 @@ fun DashboardContent(
                             onOpenHomeworkDetails = onOpenHomeworkDetails,
                             onToggleHomework = onToggleHomework,
                             onOpenMarkDetails = onOpenMarkDetails,
-                            vacationsCard = vacationsCard
+                            isCollegeRegion = isCollegeRegion,
                         )
                     }
                 }
@@ -624,7 +607,7 @@ fun DashboardContent(
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
                     onOpenMarkDetails = {},
-                    vacationsCard = vacationsCard
+                    isCollegeRegion = isCollegeRegion,
                 )
             }
         }
@@ -694,7 +677,7 @@ private fun DashboardBlockItemContent(
     onOpenHomeworkDetails: (HomeworkItem) -> Unit,
     onToggleHomework: (String) -> Unit,
     onOpenMarkDetails: (MarkItem) -> Unit,
-    vacationsCard: @Composable (Boolean) -> Unit
+    isCollegeRegion: Boolean = false,
 ) {
     when (block) {
         DashboardBlockType.PROFILE_HEADER -> {
@@ -731,7 +714,9 @@ private fun DashboardBlockItemContent(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (profile.firstName.isNotBlank()) "Привет, ${profile.firstName}!" else "Дневник МЭШ",
+                            text = if (profile.preferredGreetingName.isNotBlank()) {
+                                "Привет, ${profile.preferredGreetingName}!"
+                            } else "Дневник",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -843,166 +828,6 @@ private fun DashboardBlockItemContent(
             }
         }
 
-        DashboardBlockType.MEALS_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 120.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.MEALS) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = if (isEditMode) 28.dp else 0.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Москвёнок",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.Restaurant,
-                                contentDescription = null,
-                                tint = MoskvionokBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = String.format(java.util.Locale.getDefault(), "%.2f ₽", meals.clientBalanceRub),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(22.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = if (meals.hotMealSubscribed) "Горячее питание" else "Баланс счёта",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        DashboardBlockType.COLLEGE_STUDENT_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 82.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.STUDENT_CARD) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Badge,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Студенческий",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = "QR и билет",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
-        }
-
-        DashboardBlockType.COLLEGE_GRADEBOOK_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 82.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.GRADEBOOK) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Зачётка",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = if (profile.gradeBookNumber.isNotBlank()) "№ ${profile.gradeBookNumber}" else "Аттестация и ГИА",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
         DashboardBlockType.RECENT_MARKS -> {
             RecentMarksDashboardSection(
                 recentMarks = recentMarks,
@@ -1047,7 +872,7 @@ private fun DashboardBlockItemContent(
                 if (currentSchedule.isEmpty()) {
                     ru.mesh.expressive.ui.components.ExpressiveEmptyState(
                         title = "Здесь ничего нет",
-                        subtitle = "На выбранный день уроков в расписании нет",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.emptyScheduleSubtitle(isCollegeRegion),
                         icon = Icons.Rounded.EventBusy
                     )
                 } else {
@@ -1091,9 +916,6 @@ private fun DashboardBlockItemContent(
             }
         }
 
-        DashboardBlockType.VACATIONS -> {
-            vacationsCard(isEditMode)
-        }
     }
 }
 
@@ -1954,7 +1776,6 @@ fun DashboardScreenPreview() {
             onOpenLessonDetails = {},
             onOpenHomeworkDetails = {},
             onToggleHomework = {},
-            vacationsCard = {}
         )
     }
 }
@@ -2011,7 +1832,6 @@ fun DashboardScreenEditModePreview() {
                 dashboardBlocks = listOf(
                     DashboardBlockType.PROFILE_HEADER,
                     DashboardBlockType.GPA_CARD,
-                    DashboardBlockType.MEALS_CARD,
                     DashboardBlockType.RECENT_MARKS,
                     DashboardBlockType.SCHEDULE,
                     DashboardBlockType.HOMEWORK
@@ -2029,7 +1849,6 @@ fun DashboardScreenEditModePreview() {
                 onOpenLessonDetails = {},
                 onOpenHomeworkDetails = {},
                 onToggleHomework = {},
-                vacationsCard = {}
             )
         }
     }
@@ -2164,7 +1983,6 @@ fun DashboardEditorDemoAddMenuPreview() {
                     dashboardBlocks = listOf(
                         DashboardBlockType.PROFILE_HEADER,
                         DashboardBlockType.GPA_CARD,
-                        DashboardBlockType.MEALS_CARD,
                         DashboardBlockType.SCHEDULE,
                         DashboardBlockType.HOMEWORK
                     ),
@@ -2176,11 +1994,10 @@ fun DashboardEditorDemoAddMenuPreview() {
                     onOpenLessonDetails = {},
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
-                    vacationsCard = {}
                 )
                 AddDashboardBlockMenu(
                     visible = true,
-                    availableBlocks = listOf(DashboardBlockType.RECENT_MARKS, DashboardBlockType.VACATIONS),
+                    availableBlocks = listOf(DashboardBlockType.RECENT_MARKS),
                     isLayoutModified = false,
                     profile = StudentProfile(firstName = "Александр", className = "10 «А»"),
                     activeGpa = 4.82,
@@ -2240,7 +2057,6 @@ fun DashboardEditorDemoDragPreview() {
                     onOpenLessonDetails = {},
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
-                    vacationsCard = {}
                 )
                 DraggedBlockFloatingOverlay(
                     cardTopLeftOffset = IntOffset(170, 560),
@@ -2261,9 +2077,9 @@ fun DashboardEditorDemoDragPreview() {
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Москвёнок", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("450,50 ₽", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text("Баланс счёта", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Средний балл", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("4,74", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Text("Текущий период", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -2321,7 +2137,6 @@ fun DashboardEditorDemoAfterDeletePreview() {
                 onOpenLessonDetails = {},
                 onOpenHomeworkDetails = {},
                 onToggleHomework = {},
-                vacationsCard = {}
             )
         }
     }

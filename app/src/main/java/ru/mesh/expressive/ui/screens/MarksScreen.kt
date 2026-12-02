@@ -1,5 +1,6 @@
 package ru.mesh.expressive.ui.screens
 
+import ru.mesh.expressive.ui.components.DnevnikOfflineBanner
 import ru.mesh.expressive.ui.components.ExpressiveIconButton
 
 import androidx.compose.animation.AnimatedVisibility
@@ -54,6 +55,7 @@ import kotlin.math.ceil
 @Composable
 fun MarksScreen(viewModel: MeshMainViewModel) {
     val subjectSummaries by viewModel.subjectSummaries.collectAsState()
+    val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val viewMode by viewModel.marksViewMode.collectAsState()
     val showWeightedGpa by viewModel.showWeightedGpa.collectAsState()
@@ -62,16 +64,32 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
     val corePeriods by viewModel.corePeriods.collectAsState()
     val studyPeriodMode by viewModel.studyPeriodMode.collectAsState()
     val studentProfile by viewModel.studentProfile.collectAsState()
+    val isDnevnikMode by viewModel.isDnevnikMode.collectAsState()
+    val dnevnikStudyPeriods by viewModel.dnevnikStudyPeriods.collectAsState()
+    val dnevnikSelectedPeriodId by viewModel.dnevnikSelectedPeriodId.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
     // 1. Вычисляем список учебных периодов (четверти / триместры / полугодия / модули) из API или настройки
-    val studyPeriods = remember(periodsSchedules, corePeriods, subjectSummaries, studyPeriodMode, studentProfile.className) {
-        ru.mesh.expressive.util.DateUtils.resolveStudyPeriods(
-            periodsSchedules = periodsSchedules,
-            subjectSummaries = subjectSummaries,
-            periodMode = studyPeriodMode,
-            className = studentProfile.className,
-            corePeriods = corePeriods
-        )
+    val studyPeriods = remember(
+        periodsSchedules,
+        corePeriods,
+        subjectSummaries,
+        studyPeriodMode,
+        studentProfile.className,
+        isDnevnikMode,
+        dnevnikStudyPeriods
+    ) {
+        if (isDnevnikMode) {
+            dnevnikStudyPeriods
+        } else {
+            ru.mesh.expressive.util.DateUtils.resolveStudyPeriods(
+                periodsSchedules = periodsSchedules,
+                subjectSummaries = subjectSummaries,
+                periodMode = studyPeriodMode,
+                className = studentProfile.className,
+                corePeriods = corePeriods
+            )
+        }
     }
 
     val allPeriodsOption = remember {
@@ -91,31 +109,44 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
 
     // Автоопределение активного периода при запуске или загрузке расписания:
     // если текущая четверть еще не началась (и в ней 0 оценок), открываем последнюю завершенную
-    var selectedPeriod by remember(studyPeriods, subjectSummaries) {
-        val current = studyPeriods.firstOrNull { it.isCurrent }
-        val isCurrentActiveToday = current != null &&
-            current.startDate.isNotBlank() &&
-            current.endDate.isNotBlank() &&
-            todayDateStr in current.startDate..current.endDate
-        val currentHasMarks = current != null && subjectSummaries.any { subj ->
-            val hasPeriodData = subj.periods.any { p ->
-                (p.title.contains(current.title, ignoreCase = true) ||
-                    current.title.contains(p.title, ignoreCase = true)) &&
-                    (p.marks.isNotEmpty() || p.average > 0.0 || !p.fixedValue.isNullOrBlank())
-            }
-            val hasDateMarks = current.startDate.isNotBlank() && current.endDate.isNotBlank() &&
-                subj.marks.any { m ->
-                    val d = m.date.substringBefore("T").trim()
-                    d.isNotBlank() && d in current.startDate..current.endDate
-                }
-            hasPeriodData || hasDateMarks
-        }
-        val initial = if (current != null && (currentHasMarks || isCurrentActiveToday)) {
-            current
+    var selectedPeriod by remember(
+        studyPeriods,
+        subjectSummaries,
+        isDnevnikMode,
+        dnevnikSelectedPeriodId
+    ) {
+        if (isDnevnikMode) {
+            val initial = dnevnikStudyPeriods.firstOrNull { it.id == dnevnikSelectedPeriodId }
+                ?: dnevnikStudyPeriods.firstOrNull { it.isCurrent }
+                ?: dnevnikStudyPeriods.lastOrNull()
+                ?: allPeriodsOption
+            mutableStateOf(initial)
         } else {
-            latestCompletedPeriod ?: current ?: studyPeriods.firstOrNull() ?: allPeriodsOption
+            val current = studyPeriods.firstOrNull { it.isCurrent }
+            val isCurrentActiveToday = current != null &&
+                current.startDate.isNotBlank() &&
+                current.endDate.isNotBlank() &&
+                todayDateStr in current.startDate..current.endDate
+            val currentHasMarks = current != null && subjectSummaries.any { subj ->
+                val hasPeriodData = subj.periods.any { p ->
+                    (p.title.contains(current.title, ignoreCase = true) ||
+                        current.title.contains(p.title, ignoreCase = true)) &&
+                        (p.marks.isNotEmpty() || p.average > 0.0 || !p.fixedValue.isNullOrBlank())
+                }
+                val hasDateMarks = current.startDate.isNotBlank() && current.endDate.isNotBlank() &&
+                    subj.marks.any { m ->
+                        val d = m.date.substringBefore("T").trim()
+                        d.isNotBlank() && d in current.startDate..current.endDate
+                    }
+                hasPeriodData || hasDateMarks
+            }
+            val initial = if (current != null && (currentHasMarks || isCurrentActiveToday)) {
+                current
+            } else {
+                latestCompletedPeriod ?: current ?: studyPeriods.firstOrNull() ?: allPeriodsOption
+            }
+            mutableStateOf(initial)
         }
-        mutableStateOf(initial)
     }
 
     // Фильтрация предметов и пересчет среднего балла и итоговых оценок под выбранный период
@@ -158,7 +189,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
 
     // Серверный средний балл за выбранный период:
     // для конкретной четверти — среднее официальных средних баллов предметов за этот период;
-    // для "Весь год" (или если у предметов нет периодного average) — общий activeGpa с сервера МЭШ.
+    // для "Весь год" (или если у предметов нет периодного average) — общий activeGpa с сервера.
     val serverPeriodGpa = remember(displaySubjectSummaries, selectedPeriod, activeGpa) {
         if (selectedPeriod.id == "all") {
             activeGpa
@@ -215,7 +246,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
         if (idx >= 0) {
             expandedSearchSubject = displaySubjectSummaries[idx].subject
             highlightedSubject = displaySubjectSummaries[idx].subject
-            listState.animateScrollToItem(3 + idx)
+            listState.animateScrollToItem((if (isDnevnikOffline) 4 else 3) + idx)
             viewModel.clearPendingMarkSubjectScroll()
         } else if (selectedPeriod.id != "all") {
             selectedPeriod = allPeriodsOption
@@ -245,6 +276,13 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)
             ) {
+                if (isDnevnikOffline) {
+                    item(key = "dnevnik_offline") {
+                        DnevnikOfflineBanner(
+                            onRefresh = { viewModel.refreshData() }
+                        )
+                    }
+                }
                 // 1. GPA Hero Card (динамический средний балл за выбранный период)
                 item(key = "gpa_hero_card") {
                     Card(
@@ -266,7 +304,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                                         text = if (localGpa > 0.0) {
                                             "Локальный расчёт ($periodTag): ${String.format(java.util.Locale.US, "%.2f", localGpa)}"
                                         } else {
-                                            "Средний балл (МЭШ • $periodTag)"
+                                            "Средний балл ($periodTag)"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.65f)
@@ -384,7 +422,10 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                     StudyPeriodSelectorRow(
                         periods = periodOptions,
                         selectedPeriod = selectedPeriod,
-                        onPeriodSelected = { selectedPeriod = it }
+                        onPeriodSelected = {
+                            selectedPeriod = it
+                            if (isDnevnikMode) viewModel.selectDnevnikPeriod(it.id)
+                        }
                     )
                 }
 
@@ -426,8 +467,12 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                 if (displaySubjectSummaries.isEmpty()) {
                     item(key = "marks_empty") {
                         ru.mesh.expressive.ui.components.ExpressiveEmptyState(
-                            title = "Здесь ничего нет",
-                            subtitle = "В выбранном учебном периоде выставленных оценок нет",
+                            title = if (isDnevnikMode) "Нет оценок за период" else "Здесь ничего нет",
+                            subtitle = if (isDnevnikMode) {
+                                "В выбранном периоде оценок нет"
+                            } else {
+                                "В выбранном учебном периоде выставленных оценок нет"
+                            },
                             icon = Icons.Rounded.Inbox
                         )
                     }
@@ -446,7 +491,8 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                             onOpenCalculator = {
                                 viewModel.openMarkCalculator(subject)
                             },
-                            onMarkClick = { viewModel.openMarkDetails(it) }
+                            onMarkClick = { viewModel.openMarkDetails(it) },
+                            isCollegeRegion = isCollegeRegion
                         )
                     }
                 } else {
@@ -497,7 +543,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
             },
             title = {
                 Text(
-                    text = "Обновление данных МЭШ",
+                    text = "Обновление данных",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -521,7 +567,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Text(
-                        text = "Основной средний балл и рейтинг учащегося подтягиваются напрямую с серверов МЭШ.\n\nИз-за особенностей инфраструктуры МЭШ эти данные обновляются централизованно достаточно редко и нестабильно (как правило, один раз в сутки ночью). Свежие оценки, выставленные учителями в течение дня, учитываются сервером с задержкой.",
+                        text = "Средний балл рассчитывается по оценкам из Дневник.ру за выбранный период. Свежие оценки, выставленные учителями в течение дня, могут появляться с задержкой.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -932,7 +978,8 @@ fun SubjectMarksCard(
     forceExpanded: Boolean = false,
     isHighlighted: Boolean = false,
     onOpenCalculator: () -> Unit,
-    onMarkClick: ((MarkItem) -> Unit)? = null
+    onMarkClick: ((MarkItem) -> Unit)? = null,
+    isCollegeRegion: Boolean = false
 ) {
     var isExpanded by remember { mutableStateOf(forceExpanded) }
     LaunchedEffect(forceExpanded) {
@@ -1172,7 +1219,7 @@ fun SubjectMarksCard(
 
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
-                                        text = mark.topic.ifBlank { if (mark.isExam) "Контрольная работа" else "Оценка за урок" },
+                                        text = mark.topic.ifBlank { if (mark.isExam) "Контрольная работа" else ru.mesh.expressive.util.LessonVocabulary.markForLesson(isCollegeRegion) },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
                                     )
