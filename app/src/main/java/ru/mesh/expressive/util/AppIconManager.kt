@@ -14,31 +14,38 @@ enum class AppIconOption(
 ) {
     DEFAULT(
         id = "DEFAULT",
-        title = "Expressive",
+        title = "Default",
         subtitle = "По умолчанию",
         aliasClassName = "ru.mesh.expressive.MainActivityAliasDefault",
-        iconRes = R.mipmap.ic_launcher
+        iconRes = R.mipmap.ic_launcher_default
     ),
-    MESH(
-        id = "MESH",
-        title = "Обычный МЭШ",
+    APPLE(
+        id = "APPLE",
+        title = "Apple",
+        subtitle = "Зелёная",
+        aliasClassName = "ru.mesh.expressive.MainActivityAliasApple",
+        iconRes = R.mipmap.ic_launcher_apple
+    ),
+    CLASSIC(
+        id = "CLASSIC",
+        title = "Classic",
         subtitle = "Классическая",
-        aliasClassName = "ru.mesh.expressive.MainActivityAliasMesh",
-        iconRes = R.mipmap.ic_launcher_mesh
+        aliasClassName = "ru.mesh.expressive.MainActivityAliasClassic",
+        iconRes = R.mipmap.ic_launcher_classic
     ),
-    COLLEGE(
-        id = "COLLEGE",
-        title = "МЭШ Колледж",
-        subtitle = "Синяя",
-        aliasClassName = "ru.mesh.expressive.MainActivityAliasCollege",
-        iconRes = R.mipmap.ic_launcher_college
+    SAKURA(
+        id = "SAKURA",
+        title = "Sakura",
+        subtitle = "Розовая",
+        aliasClassName = "ru.mesh.expressive.MainActivityAliasSakura",
+        iconRes = R.mipmap.ic_launcher_sakura
     ),
-    AUTIST1337(
-        id = "AUTIST1337",
-        title = "autist1337",
-        subtitle = "Особая",
-        aliasClassName = "ru.mesh.expressive.MainActivityAliasAutist1337",
-        iconRes = R.mipmap.ic_launcher_autist1337
+    TOMATO(
+        id = "TOMATO",
+        title = "Tomato",
+        subtitle = "Красная",
+        aliasClassName = "ru.mesh.expressive.MainActivityAliasTomato",
+        iconRes = R.mipmap.ic_launcher_tomato
     )
 }
 

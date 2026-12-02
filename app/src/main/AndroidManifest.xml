@@ -55,8 +55,8 @@
             android:name=".MainActivityAliasDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_default"
+            android:roundIcon="@mipmap/ic_launcher_default_round"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -66,11 +66,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityAliasMesh"
+            android:name=".MainActivityAliasApple"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_mesh"
-            android:roundIcon="@mipmap/ic_launcher_mesh_round"
+            android:icon="@mipmap/ic_launcher_apple"
+            android:roundIcon="@mipmap/ic_launcher_apple_round"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -80,11 +80,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityAliasCollege"
+            android:name=".MainActivityAliasClassic"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_college"
-            android:roundIcon="@mipmap/ic_launcher_college_round"
+            android:icon="@mipmap/ic_launcher_classic"
+            android:roundIcon="@mipmap/ic_launcher_classic_round"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -94,11 +94,25 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityAliasAutist1337"
+            android:name=".MainActivityAliasSakura"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_autist1337"
-            android:roundIcon="@mipmap/ic_launcher_autist1337_round"
+            android:icon="@mipmap/ic_launcher_sakura"
+            android:roundIcon="@mipmap/ic_launcher_sakura_round"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAliasTomato"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tomato"
+            android:roundIcon="@mipmap/ic_launcher_tomato_round"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
