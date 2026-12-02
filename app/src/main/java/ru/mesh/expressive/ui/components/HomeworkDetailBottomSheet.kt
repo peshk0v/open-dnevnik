@@ -442,14 +442,6 @@ fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
                     )
                 }).distinctBy { it.url ?: it.title }
 
-                if (allTeacherFiles.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TeacherAttachmentsSection(
-                        files = allTeacherFiles,
-                        viewModel = viewModel
-                    )
-                }
-
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Status toggle button

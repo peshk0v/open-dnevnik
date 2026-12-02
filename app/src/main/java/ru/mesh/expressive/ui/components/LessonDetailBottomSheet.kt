@@ -609,15 +609,6 @@ fun LessonDetailBottomSheet(viewModel: MeshMainViewModel) {
                     }
                 }
 
-                // Teacher Files Card
-                if (normalizedLessonFiles.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    TeacherAttachmentsSection(
-                        files = normalizedLessonFiles,
-                        viewModel = viewModel
-                    )
-                }
-
                 // Student Work Photo Attachment Card
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(

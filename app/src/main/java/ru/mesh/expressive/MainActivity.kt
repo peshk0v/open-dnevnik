@@ -228,10 +228,9 @@ fun MeshMainApp(
     onToggleMonet: (Boolean) -> Unit
 ) {
     val currentTab by viewModel.currentTab.collectAsState()
-    val isGiftSendActive by viewModel.isGiftSendActive.collectAsState()
     val calculatorSubject by viewModel.calculatorSubject.collectAsState()
     val isCalculatorActive = calculatorSubject != null
-    val hasModalScreen = isCalculatorActive || isGiftSendActive
+    val hasModalScreen = isCalculatorActive
     val showOnboardingGuide by viewModel.showOnboardingGuide.collectAsState()
     val isTokenRefreshing by viewModel.isTokenRefreshing.collectAsState()
     val isTokenRefreshOverlayDismissed by viewModel.isTokenRefreshOverlayDismissed.collectAsState()
@@ -288,7 +287,7 @@ fun MeshMainApp(
     }
 
     androidx.activity.compose.PredictiveBackHandler(
-        enabled = !isDashboardEditMode && (drawerState.isOpen || isGiftSendActive || isCalculatorActive || canNavigateBack)
+        enabled = !isDashboardEditMode && (drawerState.isOpen || isCalculatorActive || canNavigateBack)
     ) { progressFlow ->
         var startTouchY: Float? = null
         isBackCompleting = false
@@ -320,7 +319,6 @@ fun MeshMainApp(
                 val destTab = frozenPrevTab ?: previousTab
                 when {
                     isCalculatorActive -> viewModel.closeMarkCalculator()
-                    isGiftSendActive -> viewModel.closeGiftSend()
                     else -> {
                         val destIdx = destTab?.let { dockTabs.indexOf(it) } ?: -1
                         if (destIdx >= 0 && pagerState.currentPage != destIdx) {
@@ -1275,29 +1273,9 @@ fun MeshMainApp(
             }
         }
 
-        AnimatedVisibility(
-            visible = !isCalculatorActive && isGiftSendActive,
-            enter = slideInHorizontally(
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) { it / 4 } + fadeIn(animationSpec = spring(stiffness = 460f)),
-            exit = if (isBackCompleting) {
-                ExitTransition.None
-            } else {
-                fadeOut(animationSpec = spring(stiffness = 500f)) + scaleOut(
-                    targetScale = 0.94f,
-                    animationSpec = spring(stiffness = 500f)
-                )
-            }
-        ) {
-            Box(modifier = modalPredictiveModifier) {
-                GiftSendScreen(viewModel = viewModel)
-            }
-        }
-
         ru.mesh.expressive.ui.components.LessonDetailBottomSheet(viewModel = viewModel)
         ru.mesh.expressive.ui.components.MarkDetailBottomSheet(viewModel = viewModel)
         ru.mesh.expressive.ui.components.HomeworkDetailBottomSheet(viewModel = viewModel)
-        ru.mesh.expressive.ui.components.TestExecutionWebViewDialog(viewModel = viewModel)
 
         if (showOnboardingGuide && currentTab != MainTab.AUTH) {
             ru.mesh.expressive.ui.components.OnboardingGuideOverlay(

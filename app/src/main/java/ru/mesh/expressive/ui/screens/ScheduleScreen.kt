@@ -735,14 +735,6 @@ fun ScheduleScreen(viewModel: MeshMainViewModel) {
                 }
             }
 
-            // Каникулы и график периодов внизу расписания
-            item(key = "vacations_card") {
-                Spacer(modifier = Modifier.height(6.dp))
-                ru.mesh.expressive.ui.components.VacationsCard(
-                    viewModel = viewModel,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-            }
         }
     }
 }

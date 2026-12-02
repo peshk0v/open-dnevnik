@@ -136,12 +136,6 @@ fun DashboardScreen(
         onAddBlock = { viewModel.addDashboardBlock(it) },
         onResetBlocks = { viewModel.resetDashboardBlocks() },
         onExitEditMode = { viewModel.exitDashboardEditMode() },
-        vacationsCard = { editMode ->
-            ru.mesh.expressive.ui.components.VacationsCard(
-                viewModel = viewModel,
-                showPlaceholderWhenEmpty = editMode
-            )
-        }
     )
 }
 
@@ -177,7 +171,6 @@ fun DashboardContent(
     onAddBlock: (DashboardBlockType) -> Unit = {},
     onResetBlocks: () -> Unit = {},
     onExitEditMode: () -> Unit = {},
-    vacationsCard: @Composable (Boolean) -> Unit = {}
 ) {
     val nextSchoolDayInfo = remember { computeNextSchoolDayInfo() }
     val dayTitle = nextSchoolDayInfo.dayTitle
@@ -612,7 +605,6 @@ fun DashboardContent(
                             onOpenHomeworkDetails = onOpenHomeworkDetails,
                             onToggleHomework = onToggleHomework,
                             onOpenMarkDetails = onOpenMarkDetails,
-                            vacationsCard = vacationsCard
                         )
                     }
                 }
@@ -668,7 +660,6 @@ fun DashboardContent(
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
                     onOpenMarkDetails = {},
-                    vacationsCard = vacationsCard
                 )
             }
         }
@@ -738,7 +729,6 @@ private fun DashboardBlockItemContent(
     onOpenHomeworkDetails: (HomeworkItem) -> Unit,
     onToggleHomework: (String) -> Unit,
     onOpenMarkDetails: (MarkItem) -> Unit,
-    vacationsCard: @Composable (Boolean) -> Unit
 ) {
     when (block) {
         DashboardBlockType.PROFILE_HEADER -> {
@@ -1835,7 +1825,6 @@ fun DashboardScreenPreview() {
             onOpenLessonDetails = {},
             onOpenHomeworkDetails = {},
             onToggleHomework = {},
-            vacationsCard = {}
         )
     }
 }
@@ -1909,7 +1898,6 @@ fun DashboardScreenEditModePreview() {
                 onOpenLessonDetails = {},
                 onOpenHomeworkDetails = {},
                 onToggleHomework = {},
-                vacationsCard = {}
             )
         }
     }
@@ -2055,7 +2043,6 @@ fun DashboardEditorDemoAddMenuPreview() {
                     onOpenLessonDetails = {},
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
-                    vacationsCard = {}
                 )
                 AddDashboardBlockMenu(
                     visible = true,
@@ -2119,7 +2106,6 @@ fun DashboardEditorDemoDragPreview() {
                     onOpenLessonDetails = {},
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
-                    vacationsCard = {}
                 )
                 DraggedBlockFloatingOverlay(
                     cardTopLeftOffset = IntOffset(170, 560),
@@ -2200,7 +2186,6 @@ fun DashboardEditorDemoAfterDeletePreview() {
                 onOpenLessonDetails = {},
                 onOpenHomeworkDetails = {},
                 onToggleHomework = {},
-                vacationsCard = {}
             )
         }
     }
