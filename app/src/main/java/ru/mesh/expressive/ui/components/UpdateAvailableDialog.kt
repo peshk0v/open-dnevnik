@@ -111,6 +111,7 @@ private fun formatReleaseDate(raw: String): String = runCatching {
 fun UpdateAvailableDialog(
     releaseInfo: GitHubReleaseInfo,
     onDismiss: () -> Unit,
+    onNeverAskAgain: () -> Unit,
     onFallbackOpenBrowser: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -346,42 +347,55 @@ fun UpdateAvailableDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-                        needsPermission = true
-                        val permIntent = Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:${context.packageName}")
-                        )
-                        installPermLauncher.launch(permIntent)
-                    } else {
-                        startDownloadAndInstall()
-                    }
-                },
-                enabled = !isDownloading,
-                shape = PillShape,
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Icon(
-                    imageVector = when {
-                        needsPermission -> Icons.Rounded.Security
-                        !releaseInfo.apkDownloadUrl.isNullOrBlank() -> Icons.Rounded.Download
-                        else -> Icons.AutoMirrored.Rounded.ArrowForward
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+                            needsPermission = true
+                            val permIntent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            installPermLauncher.launch(permIntent)
+                        } else {
+                            startDownloadAndInstall()
+                        }
                     },
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = when {
-                        isDownloading -> "Скачивание..."
-                        needsPermission -> "Разрешить"
-                        downloadedApk != null -> "Установить"
-                        else -> "Обновить"
-                    },
-                    style = MaterialTheme.typography.labelLarge
-                )
+                    enabled = !isDownloading,
+                    shape = PillShape,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = when {
+                            needsPermission -> Icons.Rounded.Security
+                            !releaseInfo.apkDownloadUrl.isNullOrBlank() -> Icons.Rounded.Download
+                            else -> Icons.AutoMirrored.Rounded.ArrowForward
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            isDownloading -> "Скачивание..."
+                            needsPermission -> "Разрешить"
+                            downloadedApk != null -> "Установить"
+                            else -> "Обновить"
+                        },
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                TextButton(
+                    onClick = onNeverAskAgain,
+                    enabled = !isDownloading,
+                    shape = PillShape
+                ) {
+                    Text(
+                        text = "Не предлагать",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         },
         dismissButton = {

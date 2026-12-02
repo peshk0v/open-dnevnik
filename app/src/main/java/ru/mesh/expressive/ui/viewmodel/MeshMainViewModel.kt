@@ -144,6 +144,9 @@ class MeshMainViewModel(
     private val _isAutoUpdatesAndCounterEnabled = MutableStateFlow(sessionManager.isAutoUpdatesAndCounterEnabled)
     val isAutoUpdatesAndCounterEnabled: StateFlow<Boolean> = _isAutoUpdatesAndCounterEnabled.asStateFlow()
 
+    private val _checkUpdatesOnStartup = MutableStateFlow(sessionManager.checkUpdatesOnStartup)
+    val checkUpdatesOnStartup: StateFlow<Boolean> = _checkUpdatesOnStartup.asStateFlow()
+
     private val _bypassVpnForNetwork = MutableStateFlow(sessionManager.bypassVpnForNetwork)
     val bypassVpnForNetwork: StateFlow<Boolean> = _bypassVpnForNetwork.asStateFlow()
 
@@ -1080,7 +1083,7 @@ class MeshMainViewModel(
                 }
             }
         }
-        if (sessionManager.isAutoUpdatesAndCounterEnabled) {
+        if (sessionManager.checkUpdatesOnStartup || sessionManager.isAutoUpdatesAndCounterEnabled) {
             triggerBackgroundUpdateAndCounterCheck()
         }
     }
@@ -1094,6 +1097,20 @@ class MeshMainViewModel(
                 }
             } catch (_: Exception) {}
         }
+    }
+
+    fun toggleCheckUpdatesOnStartup(enabled: Boolean) {
+        sessionManager.checkUpdatesOnStartup = enabled
+        _checkUpdatesOnStartup.value = enabled
+        if (enabled) {
+            triggerBackgroundUpdateAndCounterCheck()
+        }
+    }
+
+    fun neverOfferUpdates() {
+        sessionManager.checkUpdatesOnStartup = false
+        _checkUpdatesOnStartup.value = false
+        dismissUpdateDialog(skipThisVersion = true)
     }
 
     fun toggleAutoUpdatesAndCounter(enabled: Boolean) {

@@ -95,6 +95,7 @@ fun SettingsScreen(
     val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsState()
     val hideCompletedHomework by viewModel.hideCompletedHomework.collectAsState()
     val isAutoUpdatesAndCounterEnabled by viewModel.isAutoUpdatesAndCounterEnabled.collectAsState()
+    val isCheckUpdatesOnStartup by viewModel.checkUpdatesOnStartup.collectAsState()
     val bypassVpnForNetwork by viewModel.bypassVpnForNetwork.collectAsState()
     val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsState()
     val notifyConfig by viewModel.marksNotifyConfig.collectAsState()
@@ -939,7 +940,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsSectionHeader("Обновления и синхронизация")
-                ExpressiveSegmentedCard(index = 0, count = 2, highlighted = highlightedSettingKey == "cfg_updates") {
+                ExpressiveSegmentedCard(index = 0, count = 3, highlighted = highlightedSettingKey == "cfg_updates") {
                     SettingsActionRow(
                         icon = Icons.Rounded.SystemUpdate,
                         title = if (isCheckingUpdate) "Проверка..." else "Проверить обновления",
@@ -952,7 +953,40 @@ fun SettingsScreen(
                         }
                     )
                 }
-                ExpressiveSegmentedCard(index = 1, count = 2) {
+                ExpressiveSegmentedCard(index = 1, count = 3) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SettingsIconBadge(icon = Icons.Rounded.SystemUpdate)
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    "Проверять обновления при запуске",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "Показывать окно с предложением установить новую версию",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        ru.mesh.expressive.ui.components.ExpressiveSwitch(
+                            checked = isCheckUpdatesOnStartup,
+                            onCheckedChange = { viewModel.toggleCheckUpdatesOnStartup(it) }
+                        )
+                    }
+                }
+                ExpressiveSegmentedCard(index = 2, count = 3) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,

@@ -486,6 +486,10 @@ class SessionManager(context: Context) : DnevnikSessionStore {
         get() = prefs.getBoolean("is_auto_updates_counter_enabled", true)
         set(value) = prefs.edit().putBoolean("is_auto_updates_counter_enabled", value).apply()
 
+    var checkUpdatesOnStartup: Boolean
+        get() = prefs.getBoolean("check_updates_on_startup", true)
+        set(value) = prefs.edit().putBoolean("check_updates_on_startup", value).apply()
+
     var dismissedUpdateVersion: String
         get() = prefs.getString("dismissed_update_version", "") ?: ""
         set(value) = prefs.edit().putString("dismissed_update_version", value).apply()

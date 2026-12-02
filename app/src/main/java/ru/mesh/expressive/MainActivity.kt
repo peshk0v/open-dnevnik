@@ -1291,7 +1291,8 @@ fun MeshMainApp(
         availableUpdate?.let { release ->
             ru.mesh.expressive.ui.components.UpdateAvailableDialog(
                 releaseInfo = release,
-                onDismiss = { viewModel.dismissUpdateDialog(skipThisVersion = true) },
+                onDismiss = { viewModel.dismissUpdateDialog(skipThisVersion = false) },
+                onNeverAskAgain = { viewModel.neverOfferUpdates() },
                 onFallbackOpenBrowser = { targetUrl ->
                     try {
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(targetUrl))
