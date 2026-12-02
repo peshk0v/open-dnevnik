@@ -369,7 +369,7 @@ fun HomeworkDetailBottomSheet(viewModel: MeshMainViewModel) {
                                         )
                                         Text(
                                             text = when {
-                                                !hw.digitalTestUrl.isNullOrBlank() -> "Задание из библиотеки МЭШ"
+                                                !hw.digitalTestUrl.isNullOrBlank() -> "Задание с цифровыми материалами"
                                                 isLoadingMaterials -> "Загружаем ссылку на задание..."
                                                 else -> "Не удалось получить ссылку на тест"
                                             },

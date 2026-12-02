@@ -914,7 +914,7 @@ class MeshMainViewModel(
                     saveAuthToken(safeToken)
                     onSuccess()
                 } else {
-                    _oAuthError.value = "Сервер не вернул токен МЭШ"
+                    _oAuthError.value = "Сервер не вернул токен доступа"
                 }
             }.onFailure { err ->
                 _oAuthError.value = err.localizedMessage ?: "Ошибка авторизации"

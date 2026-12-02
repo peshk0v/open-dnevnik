@@ -606,7 +606,7 @@ private fun previewHomeworkSample(): List<HomeworkItem> = listOf(
     HomeworkItem(
         id = "5",
         subject = "Информатика",
-        description = "Решить 5 задач на динамическое программирование в системе МЭШ",
+        description = "Решить 5 задач на динамическое программирование",
         targetDate = "2 декабря",
         dueDate = "2 декабря",
         rawTargetDate = "2026-12-02",

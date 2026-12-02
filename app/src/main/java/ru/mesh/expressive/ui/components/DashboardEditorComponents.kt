@@ -1112,7 +1112,7 @@ private fun DashboardBlockMiniPreview(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = profile.className.ifBlank { "10 «А» · Школа МЭШ" },
+                            text = profile.className.ifBlank { "10 «А» · Школа" },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             maxLines = 1,

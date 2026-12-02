@@ -189,7 +189,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
 
     // Серверный средний балл за выбранный период:
     // для конкретной четверти — среднее официальных средних баллов предметов за этот период;
-    // для "Весь год" (или если у предметов нет периодного average) — общий activeGpa с сервера МЭШ.
+    // для "Весь год" (или если у предметов нет периодного average) — общий activeGpa с сервера.
     val serverPeriodGpa = remember(displaySubjectSummaries, selectedPeriod, activeGpa) {
         if (selectedPeriod.id == "all") {
             activeGpa
@@ -304,7 +304,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                                         text = if (localGpa > 0.0) {
                                             "Локальный расчёт ($periodTag): ${String.format(java.util.Locale.US, "%.2f", localGpa)}"
                                         } else {
-                                            "Средний балл (МЭШ • $periodTag)"
+                                            "Средний балл ($periodTag)"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.65f)
@@ -543,7 +543,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
             },
             title = {
                 Text(
-                    text = "Обновление данных МЭШ",
+                    text = "Обновление данных",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

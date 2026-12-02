@@ -151,8 +151,8 @@ fun MarkCalculatorContent(
                         )
                         val limitsLabel = when {
                             roundingLimits.isManualOverride -> "Свои пороги округления"
-                            roundingLimits.isFromServer -> "Школьные пороги МЭШ"
-                            else -> "Стандарт МЭШ (${formatScore(roundingLimits.three)} / ${formatScore(roundingLimits.four)} / ${formatScore(roundingLimits.five)})"
+                            roundingLimits.isFromServer -> "Школьные пороги"
+                            else -> "Стандартные пороги (${formatScore(roundingLimits.three)} / ${formatScore(roundingLimits.four)} / ${formatScore(roundingLimits.five)})"
                         }
                         Text(
                             text = limitsLabel,

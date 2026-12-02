@@ -668,7 +668,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
                             Text("Оценочные периоды", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Автоопределение по API МЭШ или ручной выбор", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Автоопределение по данным Дневник.ру или ручной выбор", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     val periodOptions = remember {
@@ -880,7 +880,7 @@ fun SettingsScreen(
                     }
                     ExpressiveSegmentedCard(index = 3, count = 5) {
                         Text(
-                            text = "Частота проверки ленты событий МЭШ",
+                            text = "Частота проверки обновлений",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1018,8 +1018,8 @@ fun SettingsScreen(
                 ExpressiveSegmentedCard(index = 0, count = 4, highlighted = highlightedSettingKey == "cfg_dock") {
                     SettingsToggleRow(
                         icon = Icons.Rounded.VpnLock,
-                        title = "Обход VPN для МЭШ",
-                        subtitle = "Пускать запросы напрямую, чтобы МЭШ и Госуслуги работали при включённом VPN",
+                        title = "Прямое сетевое подключение",
+                        subtitle = "Пускать запросы напрямую, не используя VPN",
                         isChecked = bypassVpnForNetwork,
                         onCheckedChange = { viewModel.toggleBypassVpn(context, it) }
                     )
@@ -1250,7 +1250,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showTokenDialog = false },
             icon = { Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp)) },
-            title = { Text("Активный токен МЭШ", fontWeight = FontWeight.Bold) },
+            title = { Text("Текущий токен доступа", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text("Используется для прямого доступа к API:", style = MaterialTheme.typography.bodySmall)
@@ -1413,12 +1413,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = if (profile.firstName.isNotBlank()) "${profile.firstName} ${profile.lastName}" else "Ученик МЭШ",
+                        text = if (profile.firstName.isNotBlank()) "${profile.firstName} ${profile.lastName}" else "Ученик",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (profile.className.isNotBlank()) "${profile.className} класс" else "Московская электронная школа",
+                        text = if (profile.className.isNotBlank()) "${profile.className} класс" else "Учебное заведение",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2039,7 +2039,7 @@ fun SettingsRedesignGreenMonetPreview() {
                         index = 1, count = 2,
                         icon = Icons.Rounded.Calculate,
                         title = "Учитывать просроченные точки",
-                        subtitle = "Строгий расчёт GPA по формуле МЭШ",
+                        subtitle = "Строгий расчёт GPA",
                         isChecked = true
                     )
                 }
