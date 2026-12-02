@@ -17,6 +17,7 @@ class SessionManager(context: Context) : DnevnikSessionStore {
     private val gson = Gson()
 
     companion object {
+        const val DEFAULT_SHOW_ATTENDANCE_IN_MARKS = false
         private const val PLAIN_PREFS_NAME = "mesh_expressive_prefs"
         private const val SECURE_PREFS_NAME = "mesh_expressive_secure_prefs"
         private const val MIGRATED_KEY = "_migrated_from_plain_prefs"
@@ -419,6 +420,10 @@ class SessionManager(context: Context) : DnevnikSessionStore {
     var showWeightedGpa: Boolean
         get() = prefs.getBoolean("show_weighted_gpa", true)
         set(value) = prefs.edit().putBoolean("show_weighted_gpa", value).apply()
+
+    var showAttendanceInMarks: Boolean
+        get() = prefs.getBoolean("show_attendance_in_marks", DEFAULT_SHOW_ATTENDANCE_IN_MARKS)
+        set(value) = prefs.edit().putBoolean("show_attendance_in_marks", value).apply()
 
     var hideCompletedQuests: Boolean
         get() = prefs.getBoolean("hide_completed_quests", false)

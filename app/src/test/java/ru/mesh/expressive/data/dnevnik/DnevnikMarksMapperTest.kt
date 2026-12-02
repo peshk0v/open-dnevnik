@@ -121,10 +121,64 @@ class DnevnikMarksMapperTest {
     fun attendanceTypesAreNotMarks() {
         assertEquals(AttendanceType.PRESENT, DnevnikMarksMapper.toAttendanceType("Present"))
         assertEquals(AttendanceType.ABSENT_EXCUSED, DnevnikMarksMapper.toAttendanceType("Absent"))
+        assertEquals(AttendanceType.ABSENT_EXCUSED, DnevnikMarksMapper.toAttendanceType("от"))
         assertEquals(AttendanceType.ABSENT_ILLNESS, DnevnikMarksMapper.toAttendanceType("Ill"))
         assertEquals(AttendanceType.LATE, DnevnikMarksMapper.toAttendanceType("Late"))
         assertEquals(AttendanceType.ABSENT_UNEXCUSED, DnevnikMarksMapper.toAttendanceType("Pass"))
         assertEquals(null, DnevnikMarksMapper.toAttendanceType("unknown"))
+    }
+
+    @Test
+    fun attendanceIsCollectedSeparatelyFromMarksAndGpa() {
+        val json = """
+            [
+              {"id": 1, "mark": 5, "date": "2026-11-01T00:00:00", "subjectId": 1},
+              {"id": 2, "type": "Absent", "textValue": "н", "date": "2026-11-02T00:00:00", "subjectId": 1},
+              {"id": 3, "type": "Ill", "textValue": "б", "date": "2026-11-03T00:00:00", "subjectId": 1},
+              {"id": 4, "type": "Late", "textValue": "оп", "date": "2026-11-04T00:00:00", "subjectId": 1},
+              {"id": 5, "type": "Pass", "textValue": "п", "date": "2026-11-05T00:00:00", "subjectId": 1}
+            ]
+        """.trimIndent()
+
+        val raw: List<DnevnikMark> = gson.fromJson(json, markListType)
+        val subjectNames = mapOf(1L to "Математика")
+        val marks = DnevnikMarksMapper.toMarkItems(raw, subjectNames = subjectNames)
+        val attendance = DnevnikMarksMapper.toAttendanceItems(raw, subjectNames = subjectNames)
+
+        assertEquals(1, marks.size)
+        assertEquals(5, marks.first().value)
+        assertEquals(4, attendance.size)
+        assertEquals(listOf("н", "б", "оп", "п"), attendance.map { it.label })
+
+        val summary = DnevnikMarksMapper.toSubjectSummaries(
+            marks = marks,
+            attendanceBySubject = attendance.groupBy { it.subjectId }
+        ).first()
+
+        assertEquals(5.0, summary.averageMark, 0.0001)
+        assertEquals(1, summary.marks.size)
+        assertEquals(4, summary.attendance.size)
+        assertEquals(AttendanceType.ABSENT_EXCUSED, summary.attendance[0].type)
+        assertEquals(AttendanceType.ABSENT_ILLNESS, summary.attendance[1].type)
+        assertEquals(AttendanceType.LATE, summary.attendance[2].type)
+        assertEquals(AttendanceType.ABSENT_UNEXCUSED, summary.attendance[3].type)
+    }
+
+    @Test
+    fun attendanceLabelFallsBackToTypeWhenTextValueIsMissing() {
+        val json = """
+            [
+              {"id": 1, "type": "Absent", "date": "2026-11-02T00:00:00", "subjectId": 1},
+              {"id": 2, "type": "Ill", "date": "2026-11-03T00:00:00", "subjectId": 1}
+            ]
+        """.trimIndent()
+
+        val attendance = DnevnikMarksMapper.toAttendanceItems(
+            marks = gson.fromJson(json, markListType),
+            subjectNames = mapOf(1L to "Математика")
+        )
+
+        assertEquals(listOf("н", "б"), attendance.map { it.label })
     }
 
     @Test

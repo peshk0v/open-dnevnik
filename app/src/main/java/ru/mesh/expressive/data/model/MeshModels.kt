@@ -548,6 +548,20 @@ enum class AttendanceType {
 }
 
 /**
+ * Метка посещаемости («н», «от», «б», «п»), которая показывается отдельно
+ * от оценок и не участвует в среднем балле и GPA.
+ */
+data class AttendanceMark(
+    val id: String,
+    val date: String,
+    val subjectId: Long,
+    val subject: String,
+    val type: AttendanceType,
+    val label: String,
+    val comment: String? = null
+)
+
+/**
  * Домашнее задание
  */
 data class HomeworkAttachmentItem(
@@ -656,6 +670,7 @@ data class SubjectSummary(
     val averageMark: Double = 0.0,
     val finalMark: String? = null,
     val marks: List<MarkItem> = emptyList(),
+    val attendance: List<AttendanceMark> = emptyList(),
     val periods: List<SubjectPeriodInfo> = emptyList(),
     val targetMark: Double = 4.60,
     val teacher: String = "Учитель предмета"

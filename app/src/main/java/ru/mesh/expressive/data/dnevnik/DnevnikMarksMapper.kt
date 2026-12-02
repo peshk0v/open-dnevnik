@@ -3,6 +3,7 @@ package ru.mesh.expressive.data.dnevnik
 import com.google.gson.JsonElement
 import ru.mesh.expressive.data.dnevnik.model.DnevnikFinalMark
 import ru.mesh.expressive.data.dnevnik.model.DnevnikMark
+import ru.mesh.expressive.data.model.AttendanceMark
 import ru.mesh.expressive.data.model.AttendanceType
 import ru.mesh.expressive.data.model.MarkItem
 import ru.mesh.expressive.data.model.StudyPeriodOption
@@ -28,18 +29,39 @@ object DnevnikMarksMapper {
         .map { toMarkItem(it, subjectNames, lessonSubjectIds, workSubjectIds) }
         .filter { it.rawValue.isNotBlank() }
 
+    /**
+     * Метки посещаемости («н», «от», «б», «п»). В [toMarkItems] они не попадают,
+     * поэтому не участвуют в среднем балле и GPA.
+     */
+    fun toAttendanceItems(
+        marks: List<DnevnikMark>,
+        subjectNames: Map<Long, String> = emptyMap(),
+        lessonSubjectIds: Map<Long, Long> = emptyMap(),
+        workSubjectIds: Map<Long, Long> = emptyMap()
+    ): List<AttendanceMark> = marks
+        .filter { isAttendance(it) }
+        .mapNotNull { mark ->
+            val type = toAttendanceType(mark.type) ?: return@mapNotNull null
+            val subjectId = subjectIdFor(mark, lessonSubjectIds, workSubjectIds)
+            AttendanceMark(
+                id = mark.id.orEmpty(),
+                date = DnevnikMapper.normalizeDate(mark.date),
+                subjectId = subjectId,
+                subject = subjectNames[subjectId]
+                    ?: subjectNameFrom(mark.subject).orEmpty(),
+                type = type,
+                label = attendanceLabel(mark.textValue, type),
+                comment = mark.comment
+            )
+        }
+
     fun toMarkItem(
         mark: DnevnikMark,
         subjectNames: Map<Long, String> = emptyMap(),
         lessonSubjectIds: Map<Long, Long> = emptyMap(),
         workSubjectIds: Map<Long, Long> = emptyMap()
     ): MarkItem {
-        val workId = idFromElement(mark.work)
-        val subjectId = mark.subjectId?.takeIf { it > 0L }
-            ?: subjectIdFrom(mark.subject).takeIf { it > 0L }
-            ?: mark.lesson?.let { lessonSubjectIds[it] }
-            ?: workId?.let { workSubjectIds[it] }
-            ?: 0L
+        val subjectId = subjectIdFor(mark, lessonSubjectIds, workSubjectIds)
         val rawValue = mark.textValue?.takeIf { it.isNotBlank() }
             ?: rawMark(mark.mark).orEmpty()
         val isPoint = mark.isPoint == true ||
@@ -67,6 +89,32 @@ object DnevnikMarksMapper {
     private fun isAttendance(mark: DnevnikMark): Boolean =
         toAttendanceType(mark.type) != null
 
+    private fun subjectIdFor(
+        mark: DnevnikMark,
+        lessonSubjectIds: Map<Long, Long>,
+        workSubjectIds: Map<Long, Long>
+    ): Long {
+        val workId = idFromElement(mark.work)
+        return mark.subjectId?.takeIf { it > 0L }
+            ?: subjectIdFrom(mark.subject).takeIf { it > 0L }
+            ?: mark.lesson?.let { lessonSubjectIds[it] }
+            ?: workId?.let { workSubjectIds[it] }
+            ?: 0L
+    }
+
+    /** Подпись метки: исходный текст («н», «от», «б», «п») или значение по типу. */
+    private fun attendanceLabel(textValue: String?, type: AttendanceType): String {
+        val raw = textValue?.trim().orEmpty()
+        if (raw.isNotEmpty()) return raw
+        return when (type) {
+            AttendanceType.PRESENT -> "✓"
+            AttendanceType.ABSENT_EXCUSED -> "н"
+            AttendanceType.ABSENT_ILLNESS -> "б"
+            AttendanceType.ABSENT_UNEXCUSED -> "п"
+            AttendanceType.LATE -> "оп"
+        }
+    }
+
     /**
      * Числовое значение только для 2..5. Точка «5.» даёт 5, текстовые
      * отметки («З», «ОСВ», «Н/А», «зачёт») — 0.
@@ -87,7 +135,8 @@ object DnevnikMarksMapper {
         marks: List<MarkItem>,
         finalMarks: Map<Long, String> = emptyMap(),
         period: StudyPeriodOption? = null,
-        subjectAverages: Map<Long, Double> = emptyMap()
+        subjectAverages: Map<Long, Double> = emptyMap(),
+        attendanceBySubject: Map<Long, List<AttendanceMark>> = emptyMap()
     ): List<SubjectSummary> = marks
         .groupBy { it.subjectId to it.subject }
         .map { (key, subjectMarks) ->
@@ -128,6 +177,7 @@ object DnevnikMarksMapper {
                 averageMark = average,
                 finalMark = finalMark,
                 marks = subjectMarks,
+                attendance = attendanceBySubject[subjectId].orEmpty(),
                 periods = periods
             )
         }
@@ -138,9 +188,10 @@ object DnevnikMarksMapper {
     fun toAttendanceType(type: String?): AttendanceType? =
         when (type.orEmpty().trim().lowercase()) {
             "present", "attend", "attendence", "attend." -> AttendanceType.PRESENT
-            "absent", "absentexcused", "excused", "н" -> AttendanceType.ABSENT_EXCUSED
+            "absent", "absentexcused", "excused", "н", "от", "отпущен", "отпуск", "у", "уваж" ->
+                AttendanceType.ABSENT_EXCUSED
             "ill", "sick", "absentillness", "б" -> AttendanceType.ABSENT_ILLNESS
-            "late", "опоздание" -> AttendanceType.LATE
+            "late", "опоздание", "оп", "опоздал" -> AttendanceType.LATE
             "pass", "skip", "absentunexcused", "п" -> AttendanceType.ABSENT_UNEXCUSED
             else -> null
         }

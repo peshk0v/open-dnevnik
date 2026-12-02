@@ -14,6 +14,7 @@ import ru.mesh.expressive.data.dnevnik.model.DnevnikMark
 import ru.mesh.expressive.data.dnevnik.model.DnevnikReportingPeriod
 import ru.mesh.expressive.data.dnevnik.model.DnevnikScheduleResponse
 import ru.mesh.expressive.data.dnevnik.model.DnevnikSubject
+import ru.mesh.expressive.data.model.AttendanceMark
 import ru.mesh.expressive.data.model.MarkItem
 import ru.mesh.expressive.data.model.StudyPeriodOption
 import ru.mesh.expressive.data.model.SubjectSummary
@@ -46,13 +47,21 @@ class DnevnikMarksRepository(
     @Volatile
     private var periodsCache: List<StudyPeriodOption>? = null
 
-    suspend fun loadMarks(from: LocalDate, to: LocalDate): Result<List<MarkItem>> {
-        if (!session.isDnevnikLoggedIn) return Result.success(emptyList())
+    suspend fun loadMarks(from: LocalDate, to: LocalDate): Result<List<MarkItem>> =
+        loadMarkData(from, to).map { it.marks }
+
+    private data class MarkData(
+        val marks: List<MarkItem>,
+        val attendance: List<AttendanceMark>
+    )
+
+    private suspend fun loadMarkData(from: LocalDate, to: LocalDate): Result<MarkData> {
+        if (!session.isDnevnikLoggedIn) return Result.success(MarkData(emptyList(), emptyList()))
 
         val personId = session.dnevnikPersonId
         val schoolId = session.dnevnikSchoolId
         val groupId = session.dnevnikEduGroupId
-        if (personId <= 0L) return Result.success(emptyList())
+        if (personId <= 0L) return Result.success(MarkData(emptyList(), emptyList()))
 
         val start = from.toString()
         val end = to.toString()
@@ -78,15 +87,22 @@ class DnevnikMarksRepository(
                 } else {
                     ScheduleMaps()
                 }
+                val allSubjectNames = subjectNames + subjectMaps.subjectNames
                 val marks = DnevnikMarksMapper.toMarkItems(
                     marks = rawMarks,
-                    subjectNames = subjectNames + subjectMaps.subjectNames,
+                    subjectNames = allSubjectNames,
+                    lessonSubjectIds = subjectMaps.lessonSubjectIds,
+                    workSubjectIds = subjectMaps.workSubjectIds
+                )
+                val attendance = DnevnikMarksMapper.toAttendanceItems(
+                    marks = rawMarks,
+                    subjectNames = allSubjectNames,
                     lessonSubjectIds = subjectMaps.lessonSubjectIds,
                     workSubjectIds = subjectMaps.workSubjectIds
                 )
                 session.cachedDnevnikMarks = marks
                 _isOffline.value = false
-                return Result.success(marks)
+                return Result.success(MarkData(marks, attendance))
             }
             val failure = result.exceptionOrNull() ?: DnevnikApiError.EmptyBody
             if (failure is DnevnikApiError.Unauthorized) return fail(failure)
@@ -98,7 +114,7 @@ class DnevnikMarksRepository(
             val cached = session.cachedDnevnikMarks.orEmpty()
             if (cached.isNotEmpty()) {
                 _isOffline.value = true
-                return Result.success(cached)
+                return Result.success(MarkData(cached, emptyList()))
             }
         }
         return fail(failure)
@@ -133,7 +149,7 @@ class DnevnikMarksRepository(
             return Result.success(emptyList())
         }
 
-        val marksResult = loadMarks(LocalDate.parse(from), LocalDate.parse(to))
+        val marksResult = loadMarkData(LocalDate.parse(from), LocalDate.parse(to))
         if (marksResult.isFailure) {
             val failure = marksResult.exceptionOrNull() ?: DnevnikApiError.EmptyBody
             if (failure is DnevnikApiError.Network) {
@@ -146,12 +162,13 @@ class DnevnikMarksRepository(
             return Result.failure(failure)
         }
 
-        val marks = marksResult.getOrThrow()
+        val markData = marksResult.getOrThrow()
         val finalMarks = loadFinalMarks(periodId).getOrElse { emptyMap() }
         val summaries = DnevnikMarksMapper.toSubjectSummaries(
-            marks = marks,
+            marks = markData.marks,
             finalMarks = finalMarks,
-            period = period
+            period = period,
+            attendanceBySubject = markData.attendance.groupBy { it.subjectId }
         )
         session.cachedDnevnikSubjectSummaries = summaries
         session.cachedDnevnikMarksPeriodId = periodId

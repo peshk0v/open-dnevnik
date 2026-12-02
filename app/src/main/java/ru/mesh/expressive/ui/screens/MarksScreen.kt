@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +38,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.mesh.expressive.data.model.AttendanceMark
+import ru.mesh.expressive.data.model.AttendanceType
 import ru.mesh.expressive.data.model.MarkItem
 import ru.mesh.expressive.data.model.StudyPeriodOption
 import ru.mesh.expressive.data.model.SubjectPeriodInfo
@@ -52,6 +55,7 @@ import ru.mesh.expressive.ui.viewmodel.MarksViewMode
 import ru.mesh.expressive.ui.viewmodel.MeshMainViewModel
 import kotlin.math.ceil
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MarksScreen(viewModel: MeshMainViewModel) {
     val subjectSummaries by viewModel.subjectSummaries.collectAsState()
@@ -233,6 +237,12 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
     val pendingMarkSubjectScroll by viewModel.pendingMarkSubjectScroll.collectAsState()
     var highlightedSubject by remember { mutableStateOf<String?>(null) }
     var expandedSearchSubject by remember { mutableStateOf<String?>(null) }
+
+    val sessionManager = viewModel.sessionManager
+    var showAttendance by rememberSaveable { mutableStateOf(sessionManager.showAttendanceInMarks) }
+    val attendanceByDate = remember(displaySubjectSummaries) {
+        displaySubjectSummaries.flatMap { it.attendance }.groupBy { it.date }
+    }
 
     LaunchedEffect(pendingMarkSubjectScroll, displaySubjectSummaries, viewMode) {
         val targetSubject = pendingMarkSubjectScroll ?: return@LaunchedEffect
@@ -460,6 +470,34 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                             label = { when (it) { MarksViewMode.BY_SUBJECT -> "Предметы"; MarksViewMode.BY_DATE -> "Даты" } },
                             icon = { when (it) { MarksViewMode.BY_SUBJECT -> Icons.AutoMirrored.Rounded.Subject; MarksViewMode.BY_DATE -> Icons.Rounded.CalendarMonth } }
                         )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        TooltipBox(
+                            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                            tooltip = {
+                                PlainTooltip {
+                                    Text("Показывать посещаемость")
+                                }
+                            },
+                            state = rememberTooltipState()
+                        ) {
+                            FilledIconToggleButton(
+                                checked = showAttendance,
+                                onCheckedChange = { enabled ->
+                                    showAttendance = enabled
+                                    sessionManager.showAttendanceInMarks = enabled
+                                },
+                                shape = CircleShape,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.HowToReg,
+                                    contentDescription = "Показывать посещаемость",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -486,6 +524,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                             subjectSummary = subject,
                             selectedPeriod = selectedPeriod,
                             showWeightedGpa = showWeightedGpa,
+                            showAttendance = showAttendance,
                             forceExpanded = expandedSearchSubject == subject.subject,
                             isHighlighted = highlightedSubject == subject.subject,
                             onOpenCalculator = {
@@ -522,6 +561,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                         DateMarksGroupCard(
                             date = date,
                             marks = sortedDayMarks,
+                            attendance = if (showAttendance) attendanceByDate[date].orEmpty() else emptyList(),
                             onMarkClick = { viewModel.openMarkDetails(it) }
                         )
                     }
@@ -785,10 +825,95 @@ fun FixableMarksGroupCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun AttendanceBadges(
+    attendance: List<AttendanceMark>,
+    showDate: Boolean,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        attendance.forEach { mark ->
+            AttendanceBadge(mark = mark, showDate = showDate)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AttendanceBadge(mark: AttendanceMark, showDate: Boolean) {
+    val containerColor = when (mark.type) {
+        AttendanceType.ABSENT_UNEXCUSED -> MaterialTheme.colorScheme.errorContainer
+        AttendanceType.LATE -> MaterialTheme.colorScheme.secondaryContainer
+        AttendanceType.PRESENT -> MaterialTheme.colorScheme.surfaceVariant
+        AttendanceType.ABSENT_EXCUSED,
+        AttendanceType.ABSENT_ILLNESS -> MaterialTheme.colorScheme.tertiaryContainer
+    }
+    val contentColor = when (mark.type) {
+        AttendanceType.ABSENT_UNEXCUSED -> MaterialTheme.colorScheme.onErrorContainer
+        AttendanceType.LATE -> MaterialTheme.colorScheme.onSecondaryContainer
+        AttendanceType.PRESENT -> MaterialTheme.colorScheme.onSurfaceVariant
+        AttendanceType.ABSENT_EXCUSED,
+        AttendanceType.ABSENT_ILLNESS -> MaterialTheme.colorScheme.onTertiaryContainer
+    }
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = {
+            PlainTooltip {
+                Text(attendanceDescription(mark.type))
+            }
+        },
+        state = rememberTooltipState()
+    ) {
+        Surface(
+            shape = PillShape,
+            color = containerColor
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (showDate && mark.date.isNotBlank()) {
+                    Text(
+                        text = formatAttendanceDate(mark.date),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(alpha = 0.7f)
+                    )
+                }
+                Text(
+                    text = mark.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor
+                )
+            }
+        }
+    }
+}
+
+private fun formatAttendanceDate(date: String): String {
+    val parts = date.take(10).split("-")
+    return if (parts.size == 3) "${parts[2]}.${parts[1]}" else date
+}
+
+private fun attendanceDescription(type: AttendanceType): String = when (type) {
+    AttendanceType.PRESENT -> "Присутствие"
+    AttendanceType.ABSENT_EXCUSED -> "Отсутствие по уважительной причине"
+    AttendanceType.ABSENT_ILLNESS -> "Отсутствие по болезни"
+    AttendanceType.ABSENT_UNEXCUSED -> "Пропуск без уважительной причины"
+    AttendanceType.LATE -> "Опоздание"
+}
+
 @Composable
 fun DateMarksGroupCard(
     date: String,
     marks: List<MarkItem>,
+    attendance: List<AttendanceMark> = emptyList(),
     onMarkClick: ((MarkItem) -> Unit)? = null
 ) {
     Card(
@@ -947,6 +1072,11 @@ fun DateMarksGroupCard(
                     }
                 }
             }
+
+            if (attendance.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AttendanceBadges(attendance = attendance, showDate = false)
+            }
         }
     }
 }
@@ -975,6 +1105,7 @@ fun SubjectMarksCard(
     subjectSummary: SubjectSummary,
     selectedPeriod: StudyPeriodOption? = null,
     showWeightedGpa: Boolean = true,
+    showAttendance: Boolean = false,
     forceExpanded: Boolean = false,
     isHighlighted: Boolean = false,
     onOpenCalculator: () -> Unit,
@@ -1162,6 +1293,11 @@ fun SubjectMarksCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            if (showAttendance && subjectSummary.attendance.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AttendanceBadges(attendance = subjectSummary.attendance, showDate = true)
             }
 
             AnimatedVisibility(visible = isExpanded) {
