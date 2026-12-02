@@ -1673,20 +1673,9 @@ fun buildAllDrawerTabs(
     isGosuslugiProvider: Boolean,
     includeMoskvenok: Boolean = true
 ): List<MainTab> = buildList {
-    if (isCollegeRegion) {
-        add(MainTab.STUDENT_CARD)
-        add(MainTab.GRADEBOOK)
-    }
-    add(MainTab.MEALS)
-    if (includeMoskvenok) add(MainTab.MOSKVENOK)
-    add(MainTab.ATTENDANCE)
-    add(MainTab.CLASSMATES)
-    if (!isGosuslugiProvider) add(MainTab.CIRCLES)
-    if (!isGosuslugiProvider) add(MainTab.SOFT_SKILLS)
-    if (!isGosuslugiProvider) add(MainTab.WORKBOOK)
-    add(MainTab.PORTFOLIO)
-    add(MainTab.GIFTS)
-    add(MainTab.RATING)
+    add(MainTab.SCHEDULE)
+    add(MainTab.HOMEWORK)
+    add(MainTab.MARKS)
     add(MainTab.SETTINGS)
 }
 

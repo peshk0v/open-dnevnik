@@ -1211,14 +1211,8 @@ fun SettingsScreen(
     }
 
     if (showDockTabsDialog) {
-        val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
-        val allAvailableTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-            MainTab.entries.filter {
-                it != MainTab.AUTH &&
-                    !(it == MainTab.SOFT_SKILLS && isGosuslugiProvider) &&
-                    !(it == MainTab.WORKBOOK && isGosuslugiProvider) &&
-                    (isCollegeRegion || (it != MainTab.GRADEBOOK && it != MainTab.STUDENT_CARD))
-            }
+        val allAvailableTabs = remember {
+            MainTab.entries.filter { it != MainTab.AUTH }
         }
         DockTabsEditorDialog(
             currentTabs = dockTabs,

@@ -498,8 +498,8 @@ fun DashboardContent(
                     }
                     val pairedCompactHeight: Dp? = when {
                         spanCount != 1 -> null
-                        block == DashboardBlockType.GPA_CARD || block == DashboardBlockType.MEALS_CARD -> 140.dp
-                        partnerBlock == DashboardBlockType.GPA_CARD || partnerBlock == DashboardBlockType.MEALS_CARD -> 140.dp
+                        block == DashboardBlockType.GPA_CARD -> 140.dp
+                        partnerBlock == DashboardBlockType.GPA_CARD -> 140.dp
                         else -> 86.dp
                     }
 
@@ -887,166 +887,6 @@ private fun DashboardBlockItemContent(
             }
         }
 
-        DashboardBlockType.MEALS_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 120.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.MEALS) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = if (isEditMode) 28.dp else 0.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Москвёнок",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.Restaurant,
-                                contentDescription = null,
-                                tint = MoskvionokBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = String.format(java.util.Locale.getDefault(), "%.2f ₽", meals.clientBalanceRub),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(22.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = if (meals.hotMealSubscribed) "Горячее питание" else "Баланс счёта",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        DashboardBlockType.COLLEGE_STUDENT_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 82.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.STUDENT_CARD) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Badge,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Студенческий",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = "QR и билет",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
-        }
-
-        DashboardBlockType.COLLEGE_GRADEBOOK_CARD -> {
-            val heightModifier = if (pairedCompactHeight != null) {
-                Modifier.height(pairedCompactHeight)
-            } else {
-                Modifier.defaultMinSize(minHeight = 82.dp)
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(heightModifier)
-                    .expressiveBounceClick { if (!isEditMode) onNavigate(MainTab.GRADEBOOK) },
-                shape = ExpressiveCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Зачётка",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = if (profile.gradeBookNumber.isNotBlank()) "№ ${profile.gradeBookNumber}" else "Аттестация и ГИА",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
         DashboardBlockType.RECENT_MARKS -> {
             RecentMarksDashboardSection(
                 recentMarks = recentMarks,
@@ -1135,9 +975,6 @@ private fun DashboardBlockItemContent(
             }
         }
 
-        DashboardBlockType.VACATIONS -> {
-            vacationsCard(isEditMode)
-        }
     }
 }
 
@@ -2055,7 +1892,6 @@ fun DashboardScreenEditModePreview() {
                 dashboardBlocks = listOf(
                     DashboardBlockType.PROFILE_HEADER,
                     DashboardBlockType.GPA_CARD,
-                    DashboardBlockType.MEALS_CARD,
                     DashboardBlockType.RECENT_MARKS,
                     DashboardBlockType.SCHEDULE,
                     DashboardBlockType.HOMEWORK
@@ -2208,7 +2044,6 @@ fun DashboardEditorDemoAddMenuPreview() {
                     dashboardBlocks = listOf(
                         DashboardBlockType.PROFILE_HEADER,
                         DashboardBlockType.GPA_CARD,
-                        DashboardBlockType.MEALS_CARD,
                         DashboardBlockType.SCHEDULE,
                         DashboardBlockType.HOMEWORK
                     ),
@@ -2224,7 +2059,7 @@ fun DashboardEditorDemoAddMenuPreview() {
                 )
                 AddDashboardBlockMenu(
                     visible = true,
-                    availableBlocks = listOf(DashboardBlockType.RECENT_MARKS, DashboardBlockType.VACATIONS),
+                    availableBlocks = listOf(DashboardBlockType.RECENT_MARKS),
                     isLayoutModified = false,
                     profile = StudentProfile(firstName = "Александр", className = "10 «А»"),
                     activeGpa = 4.82,
