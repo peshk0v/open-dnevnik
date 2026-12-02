@@ -301,7 +301,10 @@ fun AuthScreen(
                         DnevnikLoginPanel(
                             sessionManager = viewModel.sessionManager,
                             onOpenEsia = { screenState = AuthScreenState.DNEVNIK_ESIA },
-                            onSuccess = onAuthSuccess
+                            onSuccess = {
+                                viewModel.onDnevnikAuthenticated()
+                                onAuthSuccess()
+                            }
                         )
                     }
 
@@ -316,6 +319,7 @@ fun AuthScreen(
                                     }
                                 }
                                 screenState = AuthScreenState.WELCOME_LANDING
+                                viewModel.onDnevnikAuthenticated()
                                 onAuthSuccess()
                             },
                             onCancel = { screenState = AuthScreenState.DNEVNIK_LOGIN }

@@ -137,6 +137,7 @@ fun ScheduleScreen(viewModel: MeshMainViewModel) {
     val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val isCollegeMode = isCollegeRegion || viewModel.sessionManager.epguIsCollege
     val customClubs by viewModel.customClubs.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
     data class DaySelectorItem(
         val dayIndex: Int,
@@ -345,6 +346,45 @@ fun ScheduleScreen(viewModel: MeshMainViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp)
         ) {
+            if (isDnevnikOffline) {
+                item(key = "dnevnik_offline") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ExpressiveCardShape,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Офлайн: показаны сохранённые данные",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            TextButton(onClick = { viewModel.refreshDnevnikData() }) {
+                                Text("Обновить")
+                            }
+                        }
+                    }
+                }
+            }
             // Compact Weekly Calendar Strip (Chips)
             item {
                 Card(

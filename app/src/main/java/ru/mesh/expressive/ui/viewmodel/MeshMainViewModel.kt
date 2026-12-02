@@ -19,8 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 import java.util.Locale
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import ru.mesh.expressive.MeshApplication
 import ru.mesh.expressive.util.CollegeScheduleUtils
+import ru.mesh.expressive.data.dnevnik.DnevnikApiError
+import ru.mesh.expressive.data.dnevnik.DnevnikScheduleRepository
 import ru.mesh.expressive.data.local.CookieRefresh
 import ru.mesh.expressive.data.local.SessionManager
 import ru.mesh.expressive.data.model.*
@@ -83,7 +88,11 @@ class MeshMainViewModel(
     }
 
     private val _currentTab = MutableStateFlow(
-        if (sessionManager.isLoggedIn) resolveStartTab() else MainTab.AUTH
+        when {
+            sessionManager.isLoggedIn -> resolveStartTab()
+            sessionManager.isDnevnikLoggedIn -> MainTab.DASHBOARD
+            else -> MainTab.AUTH
+        }
     )
     val currentTab: StateFlow<MainTab> = _currentTab.asStateFlow()
 
@@ -415,10 +424,45 @@ class MeshMainViewModel(
     private val _semesterAcademicRanks = MutableStateFlow<List<AcademicClassRankItem>>(emptyList())
     val semesterAcademicRanks: StateFlow<List<AcademicClassRankItem>> = _semesterAcademicRanks.asStateFlow()
 
-    val studentProfile: StateFlow<StudentProfile> = repository.studentProfile
-    val weekSchedule: StateFlow<Map<String, List<LessonScheduleItem>>> = repository.weekSchedule
-    val scheduleToday: StateFlow<List<LessonScheduleItem>> = repository.scheduleToday
-    val scheduleTomorrow: StateFlow<List<LessonScheduleItem>> = repository.scheduleTomorrow
+    val dnevnikRepository: DnevnikScheduleRepository = DnevnikScheduleRepository(sessionManager)
+
+    private val _isDnevnikMode = MutableStateFlow(sessionManager.isDnevnikLoggedIn)
+    val isDnevnikMode: StateFlow<Boolean> = _isDnevnikMode.asStateFlow()
+
+    private val _dnevnikProfile = MutableStateFlow(StudentProfile())
+    private val _dnevnikWeek = MutableStateFlow<Map<String, List<LessonScheduleItem>>>(emptyMap())
+    private val _dnevnikOffline = MutableStateFlow(false)
+    val dnevnikOffline: StateFlow<Boolean> = _dnevnikOffline.asStateFlow()
+
+    val studentProfile: StateFlow<StudentProfile> = combine(
+        repository.studentProfile,
+        _dnevnikProfile,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.studentProfile.value)
+
+    val weekSchedule: StateFlow<Map<String, List<LessonScheduleItem>>> = combine(
+        repository.weekSchedule,
+        _dnevnikWeek,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.weekSchedule.value)
+
+    val scheduleToday: StateFlow<List<LessonScheduleItem>> = combine(
+        repository.scheduleToday,
+        weekSchedule,
+        _isDnevnikMode
+    ) { meshToday, week, isDnevnik ->
+        if (isDnevnik) week[LocalDate.now().toString()].orEmpty() else meshToday
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, repository.scheduleToday.value)
+
+    val scheduleTomorrow: StateFlow<List<LessonScheduleItem>> = combine(
+        repository.scheduleTomorrow,
+        weekSchedule,
+        _isDnevnikMode
+    ) { meshTomorrow, week, isDnevnik ->
+        if (isDnevnik) week[LocalDate.now().plusDays(1).toString()].orEmpty() else meshTomorrow
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, repository.scheduleTomorrow.value)
     val homeworkList: StateFlow<List<HomeworkItem>> = repository.homeworkList
     val subjectSummaries: StateFlow<List<SubjectSummary>> = repository.subjectSummaries
     val recentMarks: StateFlow<List<MarkItem>> = repository.subjectSummaries
@@ -490,6 +534,46 @@ class MeshMainViewModel(
                     _currentTab.value = MainTab.DASHBOARD
                     updateCanNavigateBack()
                 }
+            }
+        }
+        viewModelScope.launch {
+            dnevnikRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
+            }
+        }
+        if (sessionManager.isDnevnikLoggedIn) {
+            refreshDnevnikData()
+        }
+    }
+
+    fun onDnevnikAuthenticated() {
+        _isDnevnikMode.value = true
+        refreshDnevnikData()
+    }
+
+    fun refreshDnevnikData() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                val profileResult = dnevnikRepository.loadProfile()
+                profileResult.getOrNull()?.let { profile ->
+                    _dnevnikProfile.value = profile
+                    _isDnevnikMode.value = true
+                }
+
+                if (profileResult.exceptionOrNull() is DnevnikApiError.Unauthorized) {
+                    _dnevnikOffline.value = false
+                    return@launch
+                }
+
+                val monday = LocalDate.now()
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                dnevnikRepository.loadWeek(monday, monday.plusDays(6))
+                    .onSuccess { _dnevnikWeek.value = it }
+                _dnevnikOffline.value = dnevnikRepository.isOffline.value
+            } finally {
+                _isRefreshing.value = false
             }
         }
     }
@@ -2098,6 +2182,10 @@ class MeshMainViewModel(
     }
 
     fun refreshData(force: Boolean = true) {
+        if (sessionManager.isDnevnikLoggedIn) {
+            refreshDnevnikData()
+            return
+        }
         viewModelScope.launch {
             _isRefreshing.value = true
             var criticalReady = false
@@ -2152,6 +2240,11 @@ class MeshMainViewModel(
             android.webkit.CookieManager.getInstance().flush()
         } catch (_: Exception) {}
         repository.logout()
+        sessionManager.logoutDnevnik()
+        _isDnevnikMode.value = false
+        _dnevnikProfile.value = StudentProfile()
+        _dnevnikWeek.value = emptyMap()
+        _dnevnikOffline.value = false
         setCookieSessionLogin(false)
         _currentTab.value = MainTab.AUTH
     }
@@ -2799,6 +2892,20 @@ class MeshMainViewModel(
     }
 
     fun loadScheduleForDates(beginDate: String, endDate: String) {
+        if (sessionManager.isDnevnikLoggedIn) {
+            viewModelScope.launch {
+                try {
+                    val start = LocalDate.parse(beginDate)
+                    val end = LocalDate.parse(endDate)
+                    dnevnikRepository.loadWeek(start, end).onSuccess { week ->
+                        _dnevnikWeek.value = week
+                    }
+                    _dnevnikOffline.value = dnevnikRepository.isOffline.value
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
         viewModelScope.launch {
             try {
                 repository.loadScheduleForDateRange(beginDate, endDate)

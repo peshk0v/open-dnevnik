@@ -5,16 +5,15 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import ru.mesh.expressive.data.local.SessionManager
 
 /**
- * CookieJar Дневник.ру в памяти с сохранением в [SessionManager].
+ * CookieJar Дневник.ру в памяти с сохранением в [DnevnikSessionStore].
  *
  * Значения cookie никогда не логируются. Сохранение выполняется в
  * EncryptedSharedPreferences через SessionManager.
  */
 class DnevnikCookieJar(
-    private val sessionManager: SessionManager? = null
+    private val sessionManager: DnevnikSessionStore? = null
 ) : CookieJar {
 
     private val gson = Gson()

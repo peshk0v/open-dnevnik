@@ -88,6 +88,7 @@ fun DashboardScreen(
     val isEditMode by viewModel.isDashboardEditMode.collectAsState()
     val isLayoutModified by viewModel.isDashboardLayoutModified.collectAsState()
     val recentMarks by viewModel.recentMarks.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
     val isCollegeMode = isCollegeRegion || viewModel.sessionManager.epguIsCollege
 
@@ -117,7 +118,8 @@ fun DashboardScreen(
         activeGpa = activeGpa,
         epguSyncError = epguSyncError,
         isCollegeRegion = isCollegeRegion,
-        isLoggedIn = viewModel.isLoggedIn,
+        isLoggedIn = viewModel.isLoggedIn || viewModel.sessionManager.isDnevnikLoggedIn,
+        isDnevnikOffline = isDnevnikOffline,
         dashboardBlocks = dashboardBlocks,
         recentMarks = recentMarks,
         isEditMode = isEditMode,
@@ -158,6 +160,7 @@ fun DashboardContent(
     epguSyncError: String? = null,
     isCollegeRegion: Boolean = false,
     isLoggedIn: Boolean,
+    isDnevnikOffline: Boolean = false,
     dashboardBlocks: List<DashboardBlockType> = DashboardBlockType.defaultOrder(isCollegeRegion),
     recentMarks: List<MarkItem> = emptyList(),
     isEditMode: Boolean = false,
@@ -239,7 +242,8 @@ fun DashboardContent(
         val target = pendingScrollToBlock ?: return@LaunchedEffect
         val idx = dashboardBlocks.indexOf(target)
         if (idx >= 0) {
-            val itemOffset = if (!epguSyncError.isNullOrBlank()) 1 else 0
+            val itemOffset = (if (!epguSyncError.isNullOrBlank()) 1 else 0) +
+                (if (isDnevnikOffline) 1 else 0)
             val demoOffset = if (!isLoggedIn) 1 else 0
             gridState.animateScrollToItem(idx + itemOffset + demoOffset)
             pendingScrollToBlock = null
@@ -316,6 +320,46 @@ fun DashboardContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)
             ) {
+                if (isDnevnikOffline) {
+                    item(key = "dnevnik_offline", span = { GridItemSpan(2) }) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = ExpressiveCardShape,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CloudOff,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "Офлайн: показаны сохранённые данные",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                TextButton(onClick = onRefresh) {
+                                    Text("Обновить")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (!epguSyncError.isNullOrBlank()) {
                     item(key = "epgu_sync_error", span = { GridItemSpan(2) }) {
                         Card(

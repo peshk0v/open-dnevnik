@@ -7,11 +7,12 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import ru.mesh.expressive.data.dnevnik.DnevnikSessionStore
 import ru.mesh.expressive.data.model.*
 import ru.mesh.expressive.data.remote.RegionConfig
 import ru.mesh.expressive.data.remote.RegionRegistry
 
-class SessionManager(context: Context) {
+class SessionManager(context: Context) : DnevnikSessionStore {
     private val prefs: SharedPreferences = getOrCreateEncryptedPrefs(context.applicationContext)
     private val gson = Gson()
 
@@ -141,7 +142,7 @@ class SessionManager(context: Context) {
     // ======================== Дневник.ру ========================
     // Отдельный слой авторизации: не переиспользует МЭШ-ключи и не ломает их.
 
-    var dnevnikAccessToken: String?
+    override var dnevnikAccessToken: String?
         get() = prefs.getString("dnevnik_access_token", null)
         set(value) = prefs.edit().putString("dnevnik_access_token", value).apply()
 
@@ -150,24 +151,24 @@ class SessionManager(context: Context) {
         get() = prefs.getLong("dnevnik_token_expires_at", 0L)
         set(value) = prefs.edit().putLong("dnevnik_token_expires_at", value).apply()
 
-    var dnevnikUserId: Long
+    override var dnevnikUserId: Long
         get() = prefs.getLong("dnevnik_user_id", 0L)
         set(value) = prefs.edit().putLong("dnevnik_user_id", value).apply()
 
-    var dnevnikPersonId: Long
+    override var dnevnikPersonId: Long
         get() = prefs.getLong("dnevnik_person_id", 0L)
         set(value) = prefs.edit().putLong("dnevnik_person_id", value).apply()
 
-    var dnevnikSchoolId: Long
+    override var dnevnikSchoolId: Long
         get() = prefs.getLong("dnevnik_school_id", 0L)
         set(value) = prefs.edit().putLong("dnevnik_school_id", value).apply()
 
-    var dnevnikEduGroupId: Long
+    override var dnevnikEduGroupId: Long
         get() = prefs.getLong("dnevnik_edu_group_id", 0L)
         set(value) = prefs.edit().putLong("dnevnik_edu_group_id", value).apply()
 
     /** Сериализованный cookie-jar Дневник.ру. Значения не логируются. */
-    var dnevnikCookies: String?
+    override var dnevnikCookies: String?
         get() = prefs.getString("dnevnik_cookies", null)
         set(value) {
             prefs.edit().apply {
@@ -175,11 +176,11 @@ class SessionManager(context: Context) {
             }.apply()
         }
 
-    var dnevnikUserName: String?
+    override var dnevnikUserName: String?
         get() = prefs.getString("dnevnik_user_name", null)
         set(value) = prefs.edit().putString("dnevnik_user_name", value).apply()
 
-    val isDnevnikLoggedIn: Boolean
+    override val isDnevnikLoggedIn: Boolean
         get() {
             val token = dnevnikAccessToken
             if (token.isNullOrBlank()) return false
@@ -187,7 +188,7 @@ class SessionManager(context: Context) {
             return expiresAt <= 0L || expiresAt > System.currentTimeMillis()
         }
 
-    fun logoutDnevnik() {
+    override fun logoutDnevnik() {
         prefs.edit()
             .remove("dnevnik_access_token")
             .remove("dnevnik_token_expires_at")
@@ -656,7 +657,7 @@ class SessionManager(context: Context) {
         }
     }
 
-    var cachedProfile: StudentProfile?
+    override var cachedProfile: StudentProfile?
         get() = getJson("cached_profile")
         set(value) = saveJson("cached_profile", value)
 
@@ -684,7 +685,7 @@ class SessionManager(context: Context) {
         }
         set(value) = saveJson("cached_schedule_tomorrow", value)
 
-    var cachedWeekSchedule: Map<String, List<LessonScheduleItem>>?
+    override var cachedWeekSchedule: Map<String, List<LessonScheduleItem>>?
         get() {
             val json = prefs.getString("cached_week_schedule", null) ?: return null
             return try {
