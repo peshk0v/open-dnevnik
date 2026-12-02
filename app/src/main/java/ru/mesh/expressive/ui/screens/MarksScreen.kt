@@ -7,6 +7,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -1153,12 +1158,21 @@ fun SubjectMarksCard(
 
     val (finalBgColor, finalFgColor) = getAttestationColors(finalVal, isDark)
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+        label = "subject_chevron"
+    )
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .searchHighlight(isHighlighted, cornerRadius = 20.dp)
             .clip(ExpressiveCardShape)
-            .clickable { isExpanded = !isExpanded },
+            .clickable(interactionSource = interactionSource, indication = null) {
+                isExpanded = !isExpanded
+            },
         shape = ExpressiveCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -1288,9 +1302,10 @@ fun SubjectMarksCard(
                     }
 
                     Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.rotate(chevronRotation)
                     )
                 }
             }
@@ -1300,7 +1315,15 @@ fun SubjectMarksCard(
                 AttendanceBadges(attendance = subjectSummary.attendance, showDate = true)
             }
 
-            AnimatedVisibility(visible = isExpanded) {
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 400f)
+                ) + fadeIn(),
+                exit = shrinkVertically(
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)
+                ) + fadeOut()
+            ) {
                 Column(modifier = Modifier.padding(top = 16.dp)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(12.dp))
