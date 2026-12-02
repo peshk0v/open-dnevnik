@@ -1,86 +1,92 @@
 # Дневник
 
-Быстрый, приватный клиент Дневник.ру в дизайн-системе Material Design 3 Expressive с нулевым количеством встроенных трекеров.
+Клиент Дневник.ру для Android: расписание, домашние задания и оценки в интерфейсе Material 3 Expressive. Работает со школами и колледжами.
 
-[![Последний релиз](https://img.shields.io/github/v/release/ametistik1337/mesh_expressive?label=версия&color=2563EB)](https://github.com/ametistik1337/mesh_expressive/releases/latest)
-[![Платформа](https://img.shields.io/badge/Платформа-Android_8.0+-3DDC84.svg)](https://www.android.com/)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)](https://kotlinlang.org/)
-[![Compose](https://img.shields.io/badge/Jetpack_Compose-Material3_Expressive-4285F4.svg)](https://developer.android.com/jetpack/compose)
-[![Трекеры](https://img.shields.io/badge/Трекеры-0-00C853.svg)](https://github.com/ametistik1337)
-[![semi vibecoded by gemini](https://img.shields.io/badge/semi--vibecoded-by_gemini-7B1FA2.svg)](https://github.com/ametistik1337)
-[![Лицензия](https://img.shields.io/badge/Лицензия-MIT-gray.svg)](LICENSE)
-
----
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="19%" alt="Главный экран" />
-  <img src="docs/screenshots/schedule.png" width="19%" alt="Расписание" />
-  <img src="docs/screenshots/homework.png" width="19%" alt="Домашние задания" />
-  <img src="docs/screenshots/marks.png" width="19%" alt="Оценки" />
-  <img src="docs/screenshots/services.png" width="19%" alt="Школьные сервисы" />
+  <img src="docs/assets/screenshots/dashboard.webp" width="24%" alt="Главный экран с расписанием на день и средним баллом" />
+  <img src="docs/assets/screenshots/schedule.webp" width="24%" alt="Расписание на неделю с уроками и домашними заданиями" />
+  <img src="docs/assets/screenshots/homework.webp" width="24%" alt="Список домашних заданий по датам" />
+  <img src="docs/assets/screenshots/marks.webp" width="24%" alt="Оценки за период по предметам" />
 </p>
 
----
+<p align="center"><em>Данные профиля на скриншотах размыты.</em></p>
 
-## Функционал
+## Возможности
 
-### Оценки и аттестация
-- Честный расчет общего и средневзвешенного GPA без скрытых скруглений API.
-- Учет истекших точек в текущем среднем балле и в истории дат.
-- Отображение замененных точек со звездочкой `*` и история изменений оценки в шторке урока.
-- Динамический переключатель периодов (M3 Connected Buttons) с автоопределением активной четверти или семестра.
-- Корректное отображение четвертной аттестации (выставленные итоговые отметки относятся к завершенному периоду).
-- Поддержка нечисловых зачетов: «З» (Зачтено), «А» (Аттестован), «ОСВ» (Освобожден), «Н/А» (Не аттестован).
-- Калькулятор оценок: расчет количества пятерок для достижения целевого среднего балла.
+- Вход по логину и паролю Дневник.ру или через ЕСИА.
+- Профиль ученика: имя, класс или группа, школа или колледж.
+- Расписание на день и неделю: время, кабинет, преподаватель, домашнее задание.
+- Домашние задания: фильтры «На сегодня», «На завтра», «Все», «Прошлые», «Активные» и отметка выполнения.
+- Оценки за период: четверти, семестры или весь год, разбивка по предметам и датам.
+- Итоговые оценки и GPA: средний и средневзвешенный балл, прогноз по предмету.
+- Нечисловые отметки: «З», «А», «ОСВ», «Н/А» и другие.
+- Офлайн-кэш профиля и расписания; отметки о выполнении заданий сохраняются локально.
+- Автообновления: проверка новых релизов на GitHub и настраиваемый период обновления данных.
+- Определение школы или колледжа: приложение использует «урок» или «пара».
+- Светлая и тёмная тема, AMOLED-чёрный и акцентные палитры.
+- Material 3 Expressive: крупная типографика, пружинные анимации и выразительные формы.
 
-### Расписание и уроки
-- Календарная сетка занятий с переключением дней недели через Connected Button Group.
-- Интерактивная шторка урока с темой, кабинетом, учителем, прикрепленными тестами и шкалой успеваемости класса.
-- Прикрепление фото работы к уроку прямо из шторки: выбор из галереи, съёмка с камеры или генерация реалистичного повреждённого JPEG-файла с EXIF-метаданными камеры.
-- Точные секунды выставления оценок и дедлайнов.
-- Автоматический расчет производственного календаря и шторка графика каникул.
+## Установка
 
-### Домашние задания
-- Компактный список заданий с центрированными фильтрами: «На завтра», «Все», «Невыполненные», «с ЦДЗ».
-- Встроенное решение тестов ЦДЗ прямо в приложении без перехода в браузер.
-- Загрузка решений (фото, документы) через официальный эндпоинт вложений с системным пикером файлов.
+1. Скачайте APK на [странице последнего релиза](https://github.com/peshk0v/open-dnevnik/releases/latest).
+2. Разрешите установку приложений из неизвестных источников.
+3. Откройте скачанный файл и установите приложение.
+4. Войдите в аккаунт Дневник.ру по логину и паролю или через ЕСИА.
 
-### Деанонимизация рейтинга класса
-- Раскрытие анонимизированных участников школьного рейтинга путем сопоставления personId, contingentGuid и связей параллели.
-- Просмотр рейтингов по отдельным школьным предметам.
-- Инспектор профилей с быстрым копированием идентификаторов.
+Требования: Android 8.0 (API 26) или новее, подключение к интернету и аккаунт Дневник.ру.
 
-### Школьные сервисы
-- Баланс карты питания «Москвёнок», лимит трат и история операций в буфете.
-- Точное время прохода через турникеты и активные медицинские справки из системы ЕМИАС.
-- Портфолио: дипломы, грамоты и олимпиады по категориям и этапам (от школьного до заключительного).
-- Геймификация: витрина наград, сдача тестов за звезды и отправка подарков одноклассникам.
+> Если новая сборка подписана другим ключом, Android может потребовать удалить предыдущую версию перед установкой.
 
-### Сеть, автономность и приватность
-- Авторизация и бесшовное обновление сессии через OAuth 2.0 PKCE (`OAuthManager`) и Chrome Custom Tabs.
-- Полнофункциональный офлайн-режим с локальным кэшированием всех ключевых данных в SessionManager.
-- Полное отсутствие рекламных и трекинговых SDK: вырезаны Yandex AppMetrica, Спутник МЭШ, VK MyTracker, OK Tracer, Sentry APM и Varioqub.
+## Сборка
 
----
-
-## Архитектура и стек
-
-- Язык: Kotlin 2.0
-- UI: Jetpack Compose, Material Design 3 Expressive
-- Архитектура: MVVM, unidirectional data flow (UDF), Kotlin Coroutines & StateFlow
-- Сеть: Retrofit, OkHttp, GSON
-- Хранилище: Защищенный локальный кэш (EncryptedSharedPreferences / SessionManager)
-- Сборка: Gradle (Kotlin DSL)
-
----
-
-## Сборка и установка
+Требования: JDK 17 и Android SDK 34.
 
 ```bash
-git clone https://github.com/ametistik1337/mesh_expressive.git
-cd mesh_expressive
-./gradlew assembleRelease
+git clone https://github.com/peshk0v/open-dnevnik.git
+cd open-dnevnik
+./gradlew assembleDebug
 ```
 
-Готовый APK находится по пути:
-`app/build/outputs/apk/release/app-release.apk`
+Готовый APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Архитектура
+
+- Kotlin, Jetpack Compose, Material 3 Expressive.
+- MVVM и однонаправленный поток данных (UDF).
+- Kotlin Coroutines и StateFlow.
+- OkHttp и Gson для работы с API Дневник.ру.
+- Jsoup как fallback для HTML-страниц.
+- EncryptedSharedPreferences для токенов и локального кэша.
+- Проверка обновлений через GitHub Releases API.
+
+## Ограничения
+
+- Приложение работает только с Дневник.ру.
+- Поддержка МЭШ удалена, старые МЭШ-сессии недействительны.
+- Доступны только те данные и разделы, которые отдаёт API Дневник.ру.
+
+## Сайт
+
+Сайт проекта: [peshk0v.github.io/open-dnevnik](https://peshk0v.github.io/open-dnevnik/).
+
+Публикация через GitHub Pages без сборки:
+
+1. Откройте **Settings → Pages**.
+2. В разделе **Build and deployment** выберите **Deploy from a branch**.
+3. Укажите ветку **main** и папку **/docs**.
+4. Сохраните настройки.
+
+## Ссылки
+
+- [Сайт](https://peshk0v.github.io/open-dnevnik/)
+- [Релизы и APK](https://github.com/peshk0v/open-dnevnik/releases)
+- [Техническая документация API](docs/dnevnik-api.md)
+
+## Лицензия
+
+Проект распространяется по лицензии [MIT](LICENSE).
