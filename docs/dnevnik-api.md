@@ -24,24 +24,28 @@
 | `GET edu-groups/{group}/subjects` | 200 | массив предметов |
 | `GET persons/{person}/groups/{group}/schedules?startDate=&endDate=` | 200 | основное расписание, дни с уроками |
 | `GET edu-groups/{group}/lessons/{from}/{to}` | 200 | fallback-расписание, без времени урока |
-| `GET persons/{person}/schools/{school}/homeworks?startDate=&endDate=` | ожидается 200 | домашние задания за диапазон |
-| `GET persons/{person}/school/{school}/homeworks?startDate=&endDate=` | fallback | написание в единственном числе |
-| `GET users/me/school/{school}/homeworks?startDate=&endDate=` | fallback | если нет доступа к `persons` |
-| `GET lessons/{lesson}/tasks` | ожидается 200 | задания урока |
-| `GET tasks/{task}` | ожидается 200 | одно задание |
-| `GET works/{work}` | ожидается 200 | одна работа |
-| `GET persons/{person}/schools/{school}/marks/{from}/{to}` | ожидается 200 | оценки за диапазон |
-| `GET persons/{person}/edu-groups/{group}/marks/{from}/{to}` | fallback | оценки через группу |
-| `GET persons/{person}/reporting-periods/{period}/avg-mark` | ожидается 200 | средний балл за период |
-| `GET persons/{person}/edu-groups/{group}/final-marks` | ожидается 200 | итоговые отметки |
-| `GET marks/values` | ожидается 200 | справочник значений отметок |
-| `GET persons/{person}/lesson-log-entries?startDate=&endDate=` | ожидается 200 | посещаемость |
+| `GET persons/{person}/schools/{school}/homeworks?startDate=&endDate=` | 404 | у тестового аккаунта; используется следующий вариант |
+| `GET persons/{person}/school/{school}/homeworks?startDate=&endDate=` | 200 | рабочий вариант, ключи `works/subjects/lessons/files/teachers` |
+| `GET users/me/school/{school}/homeworks?startDate=&endDate=` | не проверялся | вызывается только если предыдущий вариант не ответил |
+| `GET lessons/{lesson}/tasks` | не вызывался | зарезервирован для детализации задания |
+| `GET tasks/{task}` | не вызывался | зарезервирован для детализации задания |
+| `GET works/{work}` | не вызывался | зарезервирован для детализации работы |
+| `GET persons/{person}/schools/{school}/marks/{from}/{to}` | 200 | ключи `type,value,textValue,work,lesson,date,...` |
+| `GET persons/{person}/edu-groups/{group}/marks/{from}/{to}` | не проверялся | fallback, если школьный вариант недоступен |
+| `GET persons/{person}/reporting-periods/{period}/avg-mark` | не вызывался | серверный средний балл необязателен |
+| `GET persons/{person}/edu-groups/{group}/final-marks` | 400 / 200 | `?periodId=` даёт 400; путь `.../reporting-periods/{period}/final-marks` — 200 и пустой массив |
+| `GET marks/values` | не вызывался | справочник не требуется для маппинга |
+| `GET persons/{person}/lesson-log-entries?startDate=&endDate=` | не вызывался | посещаемость не входит в GPA |
 
-Статусы строк «ожидается» фиксируются на устройстве через `adb logcat`
-по тегу `DnevnikApi`: в лог попадают только HTTP-статус и имена ключей
-верхнего уровня. Если эндпоинт отвечает 403/404, приложение переходит к
-следующему варианту из таблицы, а для домашних заданий — к расписанию
+Статусы зафиксированы на устройстве через `adb logcat` по тегу
+`DnevnikApi`: в лог попадают только HTTP-статус и имена ключей верхнего
+уровня. Строки «не вызывался»/«не проверялся» означают, что приложение
+не обращалось к эндпоинту в проверенном сценарии. Если эндпоинт отвечает
+403/404, приложение переходит к следующему варианту из таблицы, а для
+домашних заданий — к расписанию
 `persons/{person}/groups/{group}/schedules`, подтверждённому выше.
+Предмет оценки разрешается через `lesson`/`work` из расписания или
+`edu-groups/{group}/lessons/{from}/{to}`.
 
 Пустой успешный ответ (например, `[]` или `{"days":[]}`) — это пустое
 состояние, а не ошибка.
