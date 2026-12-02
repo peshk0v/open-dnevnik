@@ -138,6 +138,68 @@ class SessionManager(context: Context) {
             }.apply()
         }
 
+    // ======================== Дневник.ру ========================
+    // Отдельный слой авторизации: не переиспользует МЭШ-ключи и не ломает их.
+
+    var dnevnikAccessToken: String?
+        get() = prefs.getString("dnevnik_access_token", null)
+        set(value) = prefs.edit().putString("dnevnik_access_token", value).apply()
+
+    /** Время истечения токена в millis; 0 — срок неизвестен. */
+    var dnevnikTokenExpiresAt: Long
+        get() = prefs.getLong("dnevnik_token_expires_at", 0L)
+        set(value) = prefs.edit().putLong("dnevnik_token_expires_at", value).apply()
+
+    var dnevnikUserId: Long
+        get() = prefs.getLong("dnevnik_user_id", 0L)
+        set(value) = prefs.edit().putLong("dnevnik_user_id", value).apply()
+
+    var dnevnikPersonId: Long
+        get() = prefs.getLong("dnevnik_person_id", 0L)
+        set(value) = prefs.edit().putLong("dnevnik_person_id", value).apply()
+
+    var dnevnikSchoolId: Long
+        get() = prefs.getLong("dnevnik_school_id", 0L)
+        set(value) = prefs.edit().putLong("dnevnik_school_id", value).apply()
+
+    var dnevnikEduGroupId: Long
+        get() = prefs.getLong("dnevnik_edu_group_id", 0L)
+        set(value) = prefs.edit().putLong("dnevnik_edu_group_id", value).apply()
+
+    /** Сериализованный cookie-jar Дневник.ру. Значения не логируются. */
+    var dnevnikCookies: String?
+        get() = prefs.getString("dnevnik_cookies", null)
+        set(value) {
+            prefs.edit().apply {
+                if (value.isNullOrBlank()) remove("dnevnik_cookies") else putString("dnevnik_cookies", value)
+            }.apply()
+        }
+
+    var dnevnikUserName: String?
+        get() = prefs.getString("dnevnik_user_name", null)
+        set(value) = prefs.edit().putString("dnevnik_user_name", value).apply()
+
+    val isDnevnikLoggedIn: Boolean
+        get() {
+            val token = dnevnikAccessToken
+            if (token.isNullOrBlank()) return false
+            val expiresAt = dnevnikTokenExpiresAt
+            return expiresAt <= 0L || expiresAt > System.currentTimeMillis()
+        }
+
+    fun logoutDnevnik() {
+        prefs.edit()
+            .remove("dnevnik_access_token")
+            .remove("dnevnik_token_expires_at")
+            .remove("dnevnik_user_id")
+            .remove("dnevnik_person_id")
+            .remove("dnevnik_school_id")
+            .remove("dnevnik_edu_group_id")
+            .remove("dnevnik_cookies")
+            .remove("dnevnik_user_name")
+            .apply()
+    }
+
     var jwtToken: String?
         get() = authToken
         set(value) { authToken = value }
