@@ -1,5 +1,37 @@
 /* Дневник — общие стили сайта */
 
+@font-face {
+  font-family: "Medeo Sans";
+  src: url("../fonts/MedeoSansVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Medeo Sans";
+  src: url("../fonts/MedeoSansVariable-Italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Medeo Serif";
+  src: url("../fonts/MedeoSerif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Medeo Mono";
+  src: url("../fonts/MedeoMonoVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -26,8 +58,9 @@
   --shadow: 0 20px 50px rgba(24, 28, 45, 0.1);
   --header-h: 72px;
   --container: 1180px;
-  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Medeo Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-synthesis: none;
+  font-optical-sizing: auto;
 }
 
 :root[data-theme="dark"] {
@@ -98,6 +131,26 @@ h3,
 h4 {
   line-height: 1.05;
   letter-spacing: -0.035em;
+}
+
+h1,
+h2,
+.brand__name {
+  font-family: "Medeo Serif", "Medeo Sans", Georgia, serif;
+  font-weight: 400;
+}
+
+h3,
+h4 {
+  font-family: "Medeo Sans", system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.pill,
+.hero__meta,
+.footer__bottom,
+code {
+  font-family: "Medeo Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 ::selection {
@@ -183,16 +236,13 @@ h4 {
 }
 
 .brand__mark {
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: none;
   width: 38px;
   height: 38px;
   border-radius: 13px;
   background: var(--accent);
-  color: var(--on-accent);
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1;
+  object-fit: cover;
 }
 
 .brand__name {
@@ -1007,6 +1057,19 @@ h4 {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.86rem;
+}
+
+/* Типографика Medeo */
+
+.hero h1,
+.page-hero h1 {
+  letter-spacing: -0.03em;
+}
+
+.section-head h2,
+.feature-row__text h2,
+.cta h2 {
+  letter-spacing: -0.025em;
 }
 
 /* Адаптивность */

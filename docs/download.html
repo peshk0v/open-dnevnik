@@ -35,10 +35,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -47,7 +45,7 @@
   <header class="site-header">
     <div class="container header__inner">
       <a class="brand" href="index.html" aria-label="Дневник — на главную">
-        <span class="brand__mark" aria-hidden="true">Д</span>
+        <img class="brand__mark" src="assets/app-icon.png" alt="Дневник" width="38" height="38">
         <span class="brand__name">Дневник</span>
       </a>
       <nav class="nav" id="site-nav" aria-label="Основная навигация">
@@ -55,7 +53,6 @@
         <a href="features.html">Возможности</a>
         <a href="screenshots.html">Скриншоты</a>
         <a href="download.html" aria-current="page">Загрузка</a>
-        <a href="changelog.html">Изменения</a>
         <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
       </nav>
       <div class="header__actions">
@@ -97,7 +94,7 @@
               <p class="release-card__version" id="release-version">Последний релиз</p>
               <p class="release-card__meta" id="release-date">Версия и дата публикации — на GitHub</p>
             </div>
-            <a class="button button--primary" id="release-link" href="https://github.com/peshk0v/open-dnevnik/releases/latest">
+            <a class="button button--primary" id="release-link" href="https://github.com/peshk0v/open-dnevnik/releases/latest/download/app-release.apk" download>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 4v10m0 0l4-4m-4 4l-4-4"></path>
                 <path d="M5 20h14"></path>
@@ -105,7 +102,8 @@
               Скачать APK
             </a>
           </div>
-          <p style="margin: 16px 0 24px; color: var(--muted); font-size: 0.92rem;">Кнопка всегда ведёт на страницу последнего релиза. Если GitHub API недоступен, версия и дата останутся пустыми, а ссылка продолжит работать.</p>
+          <p style="margin: 14px 0 0;"><a href="https://github.com/peshk0v/open-dnevnik/releases/latest" target="_blank" rel="noopener">Страница релиза на GitHub</a></p>
+          <p style="margin: 16px 0 24px; color: var(--muted); font-size: 0.92rem;">Кнопка сразу скачивает APK из последнего релиза. Если GitHub API недоступен, версия и дата останутся пустыми, но файл всё равно скачается.</p>
           <div class="notice">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3l8 4v5c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V7l8-4Z"></path>
@@ -214,7 +212,7 @@
           </details>
           <details>
             <summary>Где посмотреть изменения?</summary>
-            <p>История версий и файлы релизов опубликованы на <a href="https://github.com/peshk0v/open-dnevnik/releases" target="_blank" rel="noopener">GitHub Releases</a>. Краткая история есть на странице <a href="changelog.html">«Изменения»</a>.</p>
+            <p>История версий и файлы релизов опубликованы на <a href="https://github.com/peshk0v/open-dnevnik/releases" target="_blank" rel="noopener">GitHub Releases</a>.</p>
           </details>
         </div>
       </div>
@@ -225,7 +223,7 @@
     <div class="container footer__inner">
       <div>
         <a class="brand" href="index.html" aria-label="Дневник — на главную">
-          <span class="brand__mark" aria-hidden="true">Д</span>
+          <img class="brand__mark" src="assets/app-icon.png" alt="Дневник" width="38" height="38">
           <span class="brand__name">Дневник</span>
         </a>
         <p>Неофициальный клиент Дневник.ру для Android. Открытый исходный код, лицензия MIT.</p>
@@ -234,7 +232,6 @@
         <a href="features.html">Возможности</a>
         <a href="screenshots.html">Скриншоты</a>
         <a href="download.html">Загрузка</a>
-        <a href="changelog.html">Изменения</a>
         <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/peshk0v/open-dnevnik/blob/main/docs/dnevnik-api.md" target="_blank" rel="noopener">API</a>
       </nav>
