@@ -191,6 +191,7 @@ class DnevnikMarksRepositoryTest {
         override var dnevnikSchoolId: Long = 404L
         override var dnevnikEduGroupId: Long = 303L
         override var dnevnikUserName: String? = null
+        override var dnevnikIsCollege: Boolean = false
         override var dnevnikCookies: String? = null
         override var cachedProfile: StudentProfile? = null
         override var cachedWeekSchedule: Map<String, List<LessonScheduleItem>>? = null

@@ -596,7 +596,7 @@ fun SettingsScreen(
                     SettingsToggleRow(
                         icon = Icons.Rounded.ViewAgenda,
                         title = "Компактный вид расписания",
-                        subtitle = "Уменьшенные карточки уроков для плотного отображения",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.compactCardsSubtitle(isCollegeRegion),
                         isChecked = isCompactSchedule,
                         onCheckedChange = { viewModel.toggleCompactSchedule(it) }
                     )
@@ -605,7 +605,7 @@ fun SettingsScreen(
                     SettingsToggleRow(
                         icon = Icons.Rounded.EventBusy,
                         title = "Скрывать пустые дни",
-                        subtitle = "Не показывать в полоске дни без запланированных уроков",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.hideEmptyDaysSubtitle(isCollegeRegion),
                         isChecked = hideEmptyScheduleDays,
                         onCheckedChange = { viewModel.toggleHideEmptyScheduleDays(it) }
                     )
@@ -1232,14 +1232,7 @@ fun SettingsScreen(
     }
 
     if (showDrawerVisibilityDialog) {
-        val isGosuslugiProvider = ru.mesh.expressive.data.remote.RegionRegistry.currentRegion.isGosuslugiProvider
-        val allDrawerTabs = remember(isGosuslugiProvider, isCollegeRegion) {
-            buildAllDrawerTabs(
-                isCollegeRegion = isCollegeRegion,
-                isGosuslugiProvider = isGosuslugiProvider,
-                includeMoskvenok = true
-            )
-        }
+        val allDrawerTabs = remember { buildAllDrawerTabs() }
         DrawerVisibilityDialog(
             visibleTabs = drawerVisibleTabs,
             allDrawerTabs = allDrawerTabs,

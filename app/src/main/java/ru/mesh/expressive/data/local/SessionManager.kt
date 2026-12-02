@@ -180,6 +180,10 @@ class SessionManager(context: Context) : DnevnikSessionStore {
         get() = prefs.getString("dnevnik_user_name", null)
         set(value) = prefs.edit().putString("dnevnik_user_name", value).apply()
 
+    override var dnevnikIsCollege: Boolean
+        get() = prefs.getBoolean("dnevnik_is_college", false)
+        set(value) = prefs.edit().putBoolean("dnevnik_is_college", value).apply()
+
     override val isDnevnikLoggedIn: Boolean
         get() {
             val token = dnevnikAccessToken
@@ -198,6 +202,7 @@ class SessionManager(context: Context) : DnevnikSessionStore {
             .remove("dnevnik_edu_group_id")
             .remove("dnevnik_cookies")
             .remove("dnevnik_user_name")
+            .remove("dnevnik_is_college")
             .apply()
     }
 

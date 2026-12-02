@@ -122,7 +122,7 @@ private val SymbolSettings: ImageVector by lazy {
 fun mainTabMeta(tab: MainTab): Triple<ImageVector, ImageVector, String> {
     return when (tab) {
         MainTab.DASHBOARD -> Triple(SymbolHome, SymbolHome, "Главная")
-        MainTab.SCHEDULE -> Triple(Icons.Rounded.CalendarMonth, Icons.Rounded.CalendarMonth, "Уроки")
+        MainTab.SCHEDULE -> Triple(Icons.Rounded.CalendarMonth, Icons.Rounded.CalendarMonth, "Расписание")
         MainTab.HOMEWORK -> Triple(Icons.Rounded.Assignment, Icons.Rounded.Assignment, "ДЗ")
         MainTab.MARKS -> Triple(Icons.Rounded.BarChart, Icons.Rounded.BarChart, "Оценки")
         MainTab.SETTINGS -> Triple(SymbolSettings, SymbolSettings, "Настройки")

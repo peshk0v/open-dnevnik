@@ -90,7 +90,7 @@ fun DashboardScreen(
     val recentMarks by viewModel.recentMarks.collectAsState()
     val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
-    val isCollegeMode = isCollegeRegion || viewModel.sessionManager.epguIsCollege
+    val isCollegeMode = isCollegeRegion
 
     val todayIso = remember { java.time.LocalDate.now().toString() }
     val tomorrowIso = remember { java.time.LocalDate.now().plusDays(1).toString() }
@@ -605,6 +605,7 @@ fun DashboardContent(
                             onOpenHomeworkDetails = onOpenHomeworkDetails,
                             onToggleHomework = onToggleHomework,
                             onOpenMarkDetails = onOpenMarkDetails,
+                            isCollegeRegion = isCollegeRegion,
                         )
                     }
                 }
@@ -660,6 +661,7 @@ fun DashboardContent(
                     onOpenHomeworkDetails = {},
                     onToggleHomework = {},
                     onOpenMarkDetails = {},
+                    isCollegeRegion = isCollegeRegion,
                 )
             }
         }
@@ -729,6 +731,7 @@ private fun DashboardBlockItemContent(
     onOpenHomeworkDetails: (HomeworkItem) -> Unit,
     onToggleHomework: (String) -> Unit,
     onOpenMarkDetails: (MarkItem) -> Unit,
+    isCollegeRegion: Boolean = false,
 ) {
     when (block) {
         DashboardBlockType.PROFILE_HEADER -> {
@@ -921,7 +924,7 @@ private fun DashboardBlockItemContent(
                 if (currentSchedule.isEmpty()) {
                     ru.mesh.expressive.ui.components.ExpressiveEmptyState(
                         title = "Здесь ничего нет",
-                        subtitle = "На выбранный день уроков в расписании нет",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.emptyScheduleSubtitle(isCollegeRegion),
                         icon = Icons.Rounded.EventBusy
                     )
                 } else {

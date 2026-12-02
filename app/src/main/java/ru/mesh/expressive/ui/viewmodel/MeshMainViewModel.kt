@@ -201,13 +201,8 @@ class MeshMainViewModel(
     private val _cardOpacity = MutableStateFlow(sessionManager.cardOpacity)
     val cardOpacity: StateFlow<Float> = _cardOpacity.asStateFlow()
 
-    val isCollegeRegion: StateFlow<Boolean> = RegionRegistry.activeRegionFlow
-        .map { it.isCollege }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = RegionRegistry.currentRegion.isCollege
-        )
+    private val _isCollegeRegion = MutableStateFlow(sessionManager.dnevnikIsCollege)
+    val isCollegeRegion: StateFlow<Boolean> = _isCollegeRegion.asStateFlow()
 
     private val _rawDockTabs = MutableStateFlow(parseDockTabs(sessionManager.dockTabsOrder))
     val dockTabs: StateFlow<List<MainTab>> = _rawDockTabs
@@ -232,8 +227,8 @@ class MeshMainViewModel(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = parseDashboardBlocks(sessionManager.dashboardBlocksOrder)?.filter {
-            RegionRegistry.currentRegion.isCollege || !it.collegeOnly
-        } ?: DashboardBlockType.defaultOrder(RegionRegistry.currentRegion.isCollege)
+            sessionManager.dnevnikIsCollege || !it.collegeOnly
+        } ?: DashboardBlockType.defaultOrder(sessionManager.dnevnikIsCollege)
     )
 
     val isDashboardLayoutModified: StateFlow<Boolean> = combine(_rawDashboardBlocks, isCollegeRegion) { custom, isCollege ->
@@ -400,7 +395,7 @@ class MeshMainViewModel(
         _customClubs.value = updated
     }
 
-    fun isCollegeModeActive(): Boolean = isCollegeRegion.value || sessionManager.epguIsCollege
+    fun isCollegeModeActive(): Boolean = isCollegeRegion.value
 
     private val _ratingPeriodMode = MutableStateFlow(RatingPeriodMode.YEAR)
     val ratingPeriodMode: StateFlow<RatingPeriodMode> = _ratingPeriodMode.asStateFlow()
@@ -592,6 +587,7 @@ class MeshMainViewModel(
                 profileResult.getOrNull()?.let { profile ->
                     _dnevnikProfile.value = profile
                     _isDnevnikMode.value = true
+                    _isCollegeRegion.value = sessionManager.dnevnikIsCollege
                 }
 
                 if (profileResult.exceptionOrNull() is DnevnikApiError.Unauthorized) {
@@ -1768,7 +1764,7 @@ class MeshMainViewModel(
 
         val tabEntries = listOf(
             Triple(MainTab.DASHBOARD, "Главная", "Дашборд, сводка, сегодня"),
-            Triple(MainTab.SCHEDULE, "Расписание", "Уроки, звонки, кабинет"),
+            Triple(MainTab.SCHEDULE, "Расписание", "Уроки, пары, звонки, кабинет"),
             Triple(MainTab.HOMEWORK, "Домашние задания", "ДЗ, задания, тесты"),
             Triple(MainTab.MARKS, "Оценки", "Успеваемость, средний балл, GPA"),
             Triple(MainTab.SETTINGS, "Настройки", "Оформление, тема, профиль, обои")
@@ -1843,7 +1839,7 @@ class MeshMainViewModel(
                 scored.add(
                     (score * 10 + 3) to DockSearchResult(
                         id = "lesson_${lesson.id}_${lesson.subject}",
-                        title = "Урок: ${lesson.subject}",
+                        title = "${if (isCollegeRegion.value) "Пара" else "Урок"}: ${lesson.subject}",
                         subtitle = "${lesson.startTime}–${lesson.endTime}$roomPart",
                         type = "SCHEDULE",
                         targetTab = MainTab.SCHEDULE,

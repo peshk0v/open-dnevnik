@@ -1668,16 +1668,12 @@ fun AppIconPickerCard(
     }
 }
 
-fun buildAllDrawerTabs(
-    isCollegeRegion: Boolean,
-    isGosuslugiProvider: Boolean,
-    includeMoskvenok: Boolean = true
-): List<MainTab> = buildList {
-    add(MainTab.SCHEDULE)
-    add(MainTab.HOMEWORK)
-    add(MainTab.MARKS)
-    add(MainTab.SETTINGS)
-}
+fun buildAllDrawerTabs(): List<MainTab> = listOf(
+    MainTab.SCHEDULE,
+    MainTab.HOMEWORK,
+    MainTab.MARKS,
+    MainTab.SETTINGS
+)
 
 @Composable
 fun MenuButtonContextMenu(

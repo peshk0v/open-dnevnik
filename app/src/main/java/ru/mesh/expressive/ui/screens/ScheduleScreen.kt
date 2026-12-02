@@ -135,7 +135,7 @@ fun ScheduleScreen(viewModel: MeshMainViewModel) {
     val hideExtraActivities by viewModel.hideExtraActivities.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
-    val isCollegeMode = isCollegeRegion || viewModel.sessionManager.epguIsCollege
+    val isCollegeMode = isCollegeRegion
     val customClubs by viewModel.customClubs.collectAsState()
     val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
@@ -716,7 +716,7 @@ fun ScheduleScreen(viewModel: MeshMainViewModel) {
                 item(key = "schedule_empty_$selectedDayIndex") {
                     ru.mesh.expressive.ui.components.ExpressiveEmptyState(
                         title = "Здесь ничего нет",
-                        subtitle = "На выбранный день уроков в расписании нет",
+                        subtitle = ru.mesh.expressive.util.LessonVocabulary.emptyScheduleSubtitle(isCollegeMode),
                         icon = Icons.Rounded.CalendarToday
                     )
                 }

@@ -55,6 +55,7 @@ import kotlin.math.ceil
 @Composable
 fun MarksScreen(viewModel: MeshMainViewModel) {
     val subjectSummaries by viewModel.subjectSummaries.collectAsState()
+    val isCollegeRegion by viewModel.isCollegeRegion.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val viewMode by viewModel.marksViewMode.collectAsState()
     val showWeightedGpa by viewModel.showWeightedGpa.collectAsState()
@@ -490,7 +491,8 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                             onOpenCalculator = {
                                 viewModel.openMarkCalculator(subject)
                             },
-                            onMarkClick = { viewModel.openMarkDetails(it) }
+                            onMarkClick = { viewModel.openMarkDetails(it) },
+                            isCollegeRegion = isCollegeRegion
                         )
                     }
                 } else {
@@ -976,7 +978,8 @@ fun SubjectMarksCard(
     forceExpanded: Boolean = false,
     isHighlighted: Boolean = false,
     onOpenCalculator: () -> Unit,
-    onMarkClick: ((MarkItem) -> Unit)? = null
+    onMarkClick: ((MarkItem) -> Unit)? = null,
+    isCollegeRegion: Boolean = false
 ) {
     var isExpanded by remember { mutableStateOf(forceExpanded) }
     LaunchedEffect(forceExpanded) {
@@ -1216,7 +1219,7 @@ fun SubjectMarksCard(
 
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
-                                        text = mark.topic.ifBlank { if (mark.isExam) "Контрольная работа" else "Оценка за урок" },
+                                        text = mark.topic.ifBlank { if (mark.isExam) "Контрольная работа" else ru.mesh.expressive.util.LessonVocabulary.markForLesson(isCollegeRegion) },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
                                     )

@@ -43,5 +43,8 @@ interface DnevnikSessionStore {
 
     val isDnevnikLoggedIn: Boolean
 
+    /** Школа (false) или колледж/СПО (true) по данным Дневник.ру. */
+    var dnevnikIsCollege: Boolean
+
     fun logoutDnevnik()
 }

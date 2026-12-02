@@ -17,6 +17,7 @@ import ru.mesh.expressive.data.dnevnik.model.DnevnikSchool
 import ru.mesh.expressive.data.model.LessonScheduleItem
 import ru.mesh.expressive.data.model.StudentProfile
 import ru.mesh.expressive.data.model.StudyPeriodOption
+import ru.mesh.expressive.util.DnevnikSchoolKind
 import java.lang.reflect.Type
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -82,6 +83,7 @@ class DnevnikScheduleRepository(
 
         val profile = DnevnikMapper.toStudentProfile(me, person, group, school)
 
+        session.dnevnikIsCollege = DnevnikSchoolKind.isCollege(school)
         session.dnevnikUserId = me.userId ?: 0L
         session.dnevnikPersonId = profile.personId
         session.dnevnikSchoolId = profile.schoolId
