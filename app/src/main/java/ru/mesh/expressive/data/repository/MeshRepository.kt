@@ -1,5 +1,11 @@
 package ru.mesh.expressive.data.repository
 
+// TODO(dnevnik-migration): MeshRepository still acts as the shared state holder used by the
+// Dashboard/Schedule/Homework/Marks screens and delegates MESH-only data sources. МЭШ-сетевые
+// вызовы здесь достижимы только при наличии МЭШ-сессии (sessionManager.isLoggedIn); вход в
+// приложении теперь только через Дневник.ру. Полностью удалить этот класс после перевода
+// оставшихся экранов на Dnevnik-репозитории без промежуточного MESH-состояния.
+
 import okhttp3.MediaType.Companion.toMediaType
 
 import kotlinx.coroutines.CoroutineScope
