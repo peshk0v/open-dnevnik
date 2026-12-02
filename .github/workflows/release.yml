@@ -64,11 +64,15 @@ jobs:
           EOF
 
       - name: Build release APK
+        env:
+          VERSION_NAME: ${{ inputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x ./gradlew
+          VERSION_CODE=$((RUN_NUMBER + 40))
           ./gradlew assembleRelease \
-            -PversionName="${{ inputs.version }}" \
-            -PversionCode=${{ github.run_number + 40 }}
+            -PversionName="$VERSION_NAME" \
+            -PversionCode="$VERSION_CODE"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
