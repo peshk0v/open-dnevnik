@@ -39,6 +39,12 @@ class LessonVocabularyTest {
     }
 
     @Test
+    fun `assigned homework title switches between school and college`() {
+        assertEquals("Задание на этот урок", LessonVocabulary.assignedHomeworkTitle(isCollege = false))
+        assertEquals("Задание на эту пару", LessonVocabulary.assignedHomeworkTitle(isCollege = true))
+    }
+
+    @Test
     fun `college detected by school name`() {
         assertTrue(
             DnevnikSchoolKind.isCollege(

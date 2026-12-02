@@ -61,9 +61,9 @@ object LessonVocabulary {
     /** «Тема урока» / «Тема пары». */
     fun topicTitle(isCollege: Boolean): String = if (isCollege) "Тема пары" else "Тема урока"
 
-    /** «Заданное на этот урок задание» / «Заданное на эту пару задание». */
+    /** «Задание на этот урок» / «Задание на эту пару». */
     fun assignedHomeworkTitle(isCollege: Boolean): String =
-        if (isCollege) "Заданное на эту пару задание" else "Заданное на этот урок задание"
+        if (isCollege) "Задание на эту пару" else "Задание на этот урок"
 
     /** «Домашнее задание на этот урок не задано» / «…на эту пару…». */
     fun noHomework(isCollege: Boolean): String =

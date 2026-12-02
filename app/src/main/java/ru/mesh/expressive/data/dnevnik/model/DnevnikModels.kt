@@ -51,7 +51,7 @@ data class DnevnikSchool(
     @SerializedName("municipality") val municipality: String? = null,
     @SerializedName("regionid") val regionId: Long? = null,
     @SerializedName("timeZone") val timeZone: String? = null,
-    @SerializedName("educationType") val educationType: Int? = null
+    @SerializedName("educationType") val educationType: String? = null
 )
 
 /** Ответ `GET edu-groups/{group}`. */
