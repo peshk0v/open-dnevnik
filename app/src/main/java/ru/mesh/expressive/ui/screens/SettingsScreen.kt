@@ -1140,7 +1140,7 @@ fun SettingsScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {
                     Text(
-                        text = "Дневник МЭШ Expressive • v${ru.mesh.expressive.BuildConfig.VERSION_NAME}",
+                        text = "Дневник • v${ru.mesh.expressive.BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
