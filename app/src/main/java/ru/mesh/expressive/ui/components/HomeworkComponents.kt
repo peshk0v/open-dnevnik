@@ -128,10 +128,16 @@ fun HomeworkItem.matchesToday(): Boolean {
 }
 
 fun HomeworkItem.matchesNextSchoolDay(info: NextSchoolDayInfo): Boolean {
-    return (rawTargetDate.isNotBlank() && (rawTargetDate == info.targetIso || rawTargetDate == info.tomorrowIso)) ||
-        targetDate == "Завтра" || targetDate.equals(info.targetReadable, ignoreCase = true) ||
-        (rawDueDate.isNotBlank() && (rawDueDate == info.targetIso || rawDueDate == info.tomorrowIso)) ||
-        dueDate == "Завтра" || dueDate.equals(info.targetReadable, ignoreCase = true) ||
+    val targetRaw = rawTargetDate.substringBefore("T").trim()
+    val dueRaw = rawDueDate.substringBefore("T").trim()
+    return (targetRaw.isNotBlank() && (targetRaw == info.targetIso || targetRaw == info.tomorrowIso)) ||
+        targetDate.equals("Завтра", ignoreCase = true) ||
+        targetDate.equals(info.targetIso, ignoreCase = true) ||
+        targetDate.equals(info.targetReadable, ignoreCase = true) ||
+        (dueRaw.isNotBlank() && (dueRaw == info.targetIso || dueRaw == info.tomorrowIso)) ||
+        dueDate.equals("Завтра", ignoreCase = true) ||
+        dueDate.equals(info.targetIso, ignoreCase = true) ||
+        dueDate.equals(info.targetReadable, ignoreCase = true) ||
         dueDate.equals(info.tomorrowFormatted, ignoreCase = true)
 }
 
