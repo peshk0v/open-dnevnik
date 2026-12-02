@@ -413,10 +413,14 @@ code {
 
 .hero h1 {
   max-width: 10ch;
-  margin-bottom: 24px;
+  margin-bottom: 8px;
   font-size: clamp(3.2rem, 7.6vw, 6.6rem);
   line-height: 0.9;
   letter-spacing: -0.065em;
+}
+
+.hero h1 + .byline {
+  margin: 0 0 18px;
 }
 
 .hero h1 span {
@@ -1095,7 +1099,7 @@ code {
 .byline--footer {
   display: flex;
   width: fit-content;
-  margin-bottom: 12px;
+  margin: 10px 0 0;
 }
 
 @keyframes rise {
