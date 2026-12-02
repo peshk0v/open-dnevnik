@@ -2,6 +2,7 @@ package ru.mesh.expressive.data.dnevnik
 
 import com.google.gson.JsonElement
 import ru.mesh.expressive.data.dnevnik.model.DnevnikFinalMark
+import ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog
 import ru.mesh.expressive.data.dnevnik.model.DnevnikMark
 import ru.mesh.expressive.data.model.AttendanceMark
 import ru.mesh.expressive.data.model.AttendanceType
@@ -54,6 +55,31 @@ object DnevnikMarksMapper {
                 comment = mark.comment
             )
         }
+
+    /**
+     * Метки посещаемости из журнала (`lesson-log-entries`). В отличие от
+     * [DnevnikMark], эти записи не попадают в список оценок вообще.
+     */
+    fun toAttendanceItemsFromLogs(
+        logs: List<DnevnikLessonLog>,
+        subjectNames: Map<Long, String> = emptyMap(),
+        lessonSubjectIds: Map<Long, Long> = emptyMap(),
+        lessonDates: Map<Long, String> = emptyMap()
+    ): List<AttendanceMark> = logs.mapNotNull { log ->
+        val type = toAttendanceType(log.status) ?: return@mapNotNull null
+        val subjectId = log.lesson?.let { lessonSubjectIds[it] } ?: 0L
+        val date = log.lesson?.let { lessonDates[it] }?.takeIf { it.isNotBlank() }
+            ?: DnevnikMapper.normalizeDate(log.date ?: log.createdDate)
+        AttendanceMark(
+            id = log.id?.toString().orEmpty(),
+            date = date,
+            subjectId = subjectId,
+            subject = subjectNames[subjectId].orEmpty(),
+            type = type,
+            label = attendanceLogLabel(log.status, type),
+            comment = log.comment
+        )
+    }
 
     fun toMarkItem(
         mark: DnevnikMark,
@@ -108,11 +134,19 @@ object DnevnikMarksMapper {
         if (raw.isNotEmpty()) return raw
         return when (type) {
             AttendanceType.PRESENT -> "✓"
-            AttendanceType.ABSENT_EXCUSED -> "н"
+            AttendanceType.ABSENT_EXCUSED -> "от"
             AttendanceType.ABSENT_ILLNESS -> "б"
-            AttendanceType.ABSENT_UNEXCUSED -> "п"
-            AttendanceType.LATE -> "оп"
+            AttendanceType.ABSENT_UNEXCUSED -> "н"
+            AttendanceType.LATE -> "п"
         }
+    }
+
+    /** В журнале `type` может быть как «н»/«от», так и «Absent» — берём короткую кириллицу. */
+    private fun attendanceLogLabel(type: String?, resolved: AttendanceType): String {
+        val raw = type?.trim().orEmpty()
+        val isShortCyrillic = raw.length in 1..4 && raw.all { it.isLetter() } &&
+            raw.any { it in 'а'..'я' || it == 'ё' }
+        return if (isShortCyrillic) raw else attendanceLabel(null, resolved)
     }
 
     /**
@@ -181,18 +215,19 @@ object DnevnikMarksMapper {
                 periods = periods
             )
         }
-        .filter { it.marks.isNotEmpty() }
+        .filter { it.marks.isNotEmpty() || it.attendance.isNotEmpty() }
         .sortedWith(compareBy({ it.subject }, { it.subjectId }))
 
     /** Посещаемость не является отметкой и не попадает в GPA. */
     fun toAttendanceType(type: String?): AttendanceType? =
         when (type.orEmpty().trim().lowercase()) {
             "present", "attend", "attendence", "attend." -> AttendanceType.PRESENT
-            "absent", "absentexcused", "excused", "н", "от", "отпущен", "отпуск", "у", "уваж" ->
-                AttendanceType.ABSENT_EXCUSED
-            "ill", "sick", "absentillness", "б" -> AttendanceType.ABSENT_ILLNESS
+            "absentexcused", "excused", "respectful", "respectfulabsence", "validabsence",
+            "у", "от", "отпущен", "отпуск", "уваж" -> AttendanceType.ABSENT_EXCUSED
+            "ill", "sick", "absentillness", "б", "болезнь" -> AttendanceType.ABSENT_ILLNESS
             "late", "опоздание", "оп", "опоздал" -> AttendanceType.LATE
-            "pass", "skip", "absentunexcused", "п" -> AttendanceType.ABSENT_UNEXCUSED
+            "absent", "absentunexcused", "unexcused", "pass", "skip", "н", "п", "неуваж" ->
+                AttendanceType.ABSENT_UNEXCUSED
             else -> null
         }
 

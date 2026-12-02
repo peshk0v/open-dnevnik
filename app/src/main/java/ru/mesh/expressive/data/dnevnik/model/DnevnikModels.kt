@@ -280,10 +280,12 @@ data class DnevnikFinalMark(
 /** Запись журнала посещаемости (`lesson-log-entries`). */
 data class DnevnikLessonLog(
     @SerializedName("id") val id: Long? = null,
+    @SerializedName("person") val person: Long? = null,
     @SerializedName("lesson") val lesson: Long? = null,
-    @SerializedName("date") val date: String? = null,
-    @SerializedName("type") val type: String? = null,
-    @SerializedName("comment") val comment: String? = null
+    @SerializedName("comment") val comment: String? = null,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("createdDate") val createdDate: String? = null,
+    @SerializedName("date") val date: String? = null
 )
 
 /** Средний балл за период (`reporting-periods/{period}/avg-mark`). */

@@ -53,7 +53,11 @@ class DnevnikApiClient(
         .build()
 
     override suspend fun <T> get(path: String, type: Type): Result<T> = withContext(Dispatchers.IO) {
-        val url = DnevnikConstants.BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+        val url = when {
+            path.startsWith("http://") || path.startsWith("https://") -> path
+            path.startsWith("v1/") -> "https://api.dnevnik.ru/" + path.trimStart('/')
+            else -> DnevnikConstants.BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+        }
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", DnevnikConstants.USER_AGENT)

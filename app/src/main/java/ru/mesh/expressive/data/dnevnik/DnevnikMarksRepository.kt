@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import ru.mesh.expressive.data.dnevnik.model.DnevnikAvgMark
 import ru.mesh.expressive.data.dnevnik.model.DnevnikFinalMark
 import ru.mesh.expressive.data.dnevnik.model.DnevnikLesson
+import ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog
 import ru.mesh.expressive.data.dnevnik.model.DnevnikMark
 import ru.mesh.expressive.data.dnevnik.model.DnevnikReportingPeriod
 import ru.mesh.expressive.data.dnevnik.model.DnevnikScheduleResponse
@@ -82,24 +83,43 @@ class DnevnikMarksRepository(
             if (result.isSuccess) {
                 val rawMarks = result.getOrThrow()
                 val needsSubjectMaps = rawMarks.any { (it.subjectId ?: 0L) <= 0L }
-                val subjectMaps = if (needsSubjectMaps) {
+                val subjectMaps = if (needsSubjectMaps || groupId > 0L) {
                     loadSubjectMaps(personId, groupId, start, end)
                 } else {
                     ScheduleMaps()
                 }
                 val allSubjectNames = subjectNames + subjectMaps.subjectNames
+                val groupLogsResult = if (groupId > 0L) {
+                    api.get<List<DnevnikLessonLog>>(
+                        "lesson-log-entries/group/$groupId?from=${start}T00:00:00&to=${end}T23:59:59",
+                        LESSON_LOG_LIST_TYPE
+                    )
+                } else {
+                    Result.success(emptyList())
+                }
+                val lessonLogs = groupLogsResult.getOrNull().orEmpty()
+                    .filter { it.person == personId }
                 val marks = DnevnikMarksMapper.toMarkItems(
                     marks = rawMarks,
                     subjectNames = allSubjectNames,
                     lessonSubjectIds = subjectMaps.lessonSubjectIds,
                     workSubjectIds = subjectMaps.workSubjectIds
                 )
-                val attendance = DnevnikMarksMapper.toAttendanceItems(
+                val attendanceFromMarks = DnevnikMarksMapper.toAttendanceItems(
                     marks = rawMarks,
                     subjectNames = allSubjectNames,
                     lessonSubjectIds = subjectMaps.lessonSubjectIds,
                     workSubjectIds = subjectMaps.workSubjectIds
                 )
+                val attendanceFromLogs = DnevnikMarksMapper.toAttendanceItemsFromLogs(
+                    logs = lessonLogs,
+                    subjectNames = allSubjectNames,
+                    lessonSubjectIds = subjectMaps.lessonSubjectIds,
+                    lessonDates = subjectMaps.lessonDates
+                )
+                val attendance = (attendanceFromLogs + attendanceFromMarks).distinctBy {
+                    it.id.ifBlank { "${it.subjectId}_${it.date}_${it.type}_${it.label}" }
+                }
                 session.cachedDnevnikMarks = marks
                 _isOffline.value = false
                 return Result.success(MarkData(marks, attendance))
@@ -262,6 +282,7 @@ class DnevnikMarksRepository(
         val names = mutableMapOf<Long, String>()
         val lessonSubjects = mutableMapOf<Long, Long>()
         val workSubjects = mutableMapOf<Long, Long>()
+        val lessonDates = mutableMapOf<Long, String>()
 
         if (personId > 0L) {
             val result = api.get<DnevnikScheduleResponse>(
@@ -279,6 +300,11 @@ class DnevnikMarksRepository(
                 day.lessons.orEmpty().forEach { lesson ->
                     val id = lesson.id
                     val subjectId = lesson.subjectId
+                    if (id != null) {
+                        lesson.date?.takeIf { it.isNotBlank() }?.let { date ->
+                            lessonDates[id] = DnevnikMapper.normalizeDate(date)
+                        }
+                    }
                     if (id != null && subjectId != null) {
                         lessonSubjects[id] = subjectId
                         lesson.works.orEmpty().forEach { workId ->
@@ -308,6 +334,11 @@ class DnevnikMarksRepository(
                     names[subjectId] = subjectName
                 }
                 val lessonId = lesson.id
+                if (lessonId != null) {
+                    lesson.date?.takeIf { it.isNotBlank() }?.let { date ->
+                        lessonDates[lessonId] = DnevnikMapper.normalizeDate(date)
+                    }
+                }
                 if (lessonId != null && subjectId > 0L) {
                     lessonSubjects[lessonId] = subjectId
                 }
@@ -321,13 +352,14 @@ class DnevnikMarksRepository(
             }
         }
 
-        return ScheduleMaps(names, lessonSubjects, workSubjects)
+        return ScheduleMaps(names, lessonSubjects, workSubjects, lessonDates)
     }
 
     private data class ScheduleMaps(
         val subjectNames: Map<Long, String> = emptyMap(),
         val lessonSubjectIds: Map<Long, Long> = emptyMap(),
-        val workSubjectIds: Map<Long, Long> = emptyMap()
+        val workSubjectIds: Map<Long, Long> = emptyMap(),
+        val lessonDates: Map<Long, String> = emptyMap()
     )
 
     private suspend fun ensureSubjectNames(groupId: Long): Map<Long, String> {
@@ -364,5 +396,6 @@ class DnevnikMarksRepository(
         private val PERIOD_LIST_TYPE: Type = object : TypeToken<List<DnevnikReportingPeriod>>() {}.type
         private val SUBJECT_LIST_TYPE: Type = object : TypeToken<List<DnevnikSubject>>() {}.type
         private val LESSON_LIST_TYPE: Type = object : TypeToken<List<DnevnikLesson>>() {}.type
+        private val LESSON_LOG_LIST_TYPE: Type = object : TypeToken<List<DnevnikLessonLog>>() {}.type
     }
 }

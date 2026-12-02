@@ -1,4 +1,4 @@
-package ru.mesh.expressive.data.dnevnik
+﻿package ru.mesh.expressive.data.dnevnik
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -118,13 +118,44 @@ class DnevnikMarksMapperTest {
     }
 
     @Test
+    fun lessonLogEntriesBecomeAttendanceMarks() {
+        val logs = listOf(
+            ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog(
+                id = 1, lesson = 10, date = "2026-11-02T00:00:00", status = "Absent"
+            ),
+            ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog(
+                id = 2, lesson = 11, date = "2026-11-03T00:00:00", status = "Ill"
+            ),
+            ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog(
+                id = 3, lesson = 12, date = "2026-11-04T00:00:00", status = "Late"
+            ),
+            ru.mesh.expressive.data.dnevnik.model.DnevnikLessonLog(
+                id = 4, lesson = 13, date = "2026-11-05T00:00:00", status = "Pass"
+            )
+        )
+
+        val attendance = DnevnikMarksMapper.toAttendanceItemsFromLogs(
+            logs = logs,
+            subjectNames = mapOf(1L to "История"),
+            lessonSubjectIds = mapOf(10L to 1L, 11L to 1L, 12L to 1L, 13L to 1L)
+        )
+
+        assertEquals(4, attendance.size)
+        assertEquals(listOf("н", "б", "п", "н"), attendance.map { it.label })
+        assertEquals("История", attendance.first().subject)
+        assertEquals("2026-11-02", attendance.first().date)
+    }
+
+    @Test
     fun attendanceTypesAreNotMarks() {
         assertEquals(AttendanceType.PRESENT, DnevnikMarksMapper.toAttendanceType("Present"))
-        assertEquals(AttendanceType.ABSENT_EXCUSED, DnevnikMarksMapper.toAttendanceType("Absent"))
+        assertEquals(AttendanceType.ABSENT_UNEXCUSED, DnevnikMarksMapper.toAttendanceType("Absent"))
+        assertEquals(AttendanceType.ABSENT_EXCUSED, DnevnikMarksMapper.toAttendanceType("Excused"))
         assertEquals(AttendanceType.ABSENT_EXCUSED, DnevnikMarksMapper.toAttendanceType("от"))
         assertEquals(AttendanceType.ABSENT_ILLNESS, DnevnikMarksMapper.toAttendanceType("Ill"))
         assertEquals(AttendanceType.LATE, DnevnikMarksMapper.toAttendanceType("Late"))
         assertEquals(AttendanceType.ABSENT_UNEXCUSED, DnevnikMarksMapper.toAttendanceType("Pass"))
+        assertEquals(null, DnevnikMarksMapper.toAttendanceType("NotSet"))
         assertEquals(null, DnevnikMarksMapper.toAttendanceType("unknown"))
     }
 
@@ -158,7 +189,7 @@ class DnevnikMarksMapperTest {
         assertEquals(5.0, summary.averageMark, 0.0001)
         assertEquals(1, summary.marks.size)
         assertEquals(4, summary.attendance.size)
-        assertEquals(AttendanceType.ABSENT_EXCUSED, summary.attendance[0].type)
+        assertEquals(AttendanceType.ABSENT_UNEXCUSED, summary.attendance[0].type)
         assertEquals(AttendanceType.ABSENT_ILLNESS, summary.attendance[1].type)
         assertEquals(AttendanceType.LATE, summary.attendance[2].type)
         assertEquals(AttendanceType.ABSENT_UNEXCUSED, summary.attendance[3].type)
