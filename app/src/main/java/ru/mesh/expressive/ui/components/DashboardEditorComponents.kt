@@ -1106,8 +1106,8 @@ private fun DashboardBlockMiniPreview(
                     }
                     Column {
                         Text(
-                            text = if (profile.greetingName.isNotBlank() || profile.firstName.isNotBlank()) {
-                                "Привет, ${profile.greetingName.ifBlank { profile.firstName }}!"
+                            text = if (profile.preferredGreetingName.isNotBlank()) {
+                                "Привет, ${profile.preferredGreetingName}!"
                             } else "Привет, Ученик!",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,

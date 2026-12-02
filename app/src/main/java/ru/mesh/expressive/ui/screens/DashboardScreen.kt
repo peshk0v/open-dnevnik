@@ -714,8 +714,8 @@ private fun DashboardBlockItemContent(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (profile.greetingName.isNotBlank() || profile.firstName.isNotBlank()) {
-                                "Привет, ${profile.greetingName.ifBlank { profile.firstName }}!"
+                            text = if (profile.preferredGreetingName.isNotBlank()) {
+                                "Привет, ${profile.preferredGreetingName}!"
                             } else "Дневник",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,

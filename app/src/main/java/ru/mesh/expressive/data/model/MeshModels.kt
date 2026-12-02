@@ -29,7 +29,17 @@ data class StudentProfile(
     val gradeBookDate: String = "",
     val professionSpecialtyName: String = "",
     val professionSpecialtyCode: String = ""
-)
+) {
+    val preferredGreetingName: String
+        get() {
+            greetingName.trim().takeIf { it.isNotBlank() }?.let { return it }
+            val first = firstName.trim()
+            if (first.length > 1 && !first.contains('.')) return first
+            val last = lastName.trim()
+            if (last.length > 1 && !last.contains('.')) return last
+            return first
+        }
+}
 
 /**
  * Элемент расписания уроков

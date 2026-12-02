@@ -174,8 +174,12 @@ object DnevnikMapper {
             .filter { it.isNotBlank() }
         if (tokens.size >= 2) {
             val second = tokens[1]
-            val isInitial = second.contains('.') || second.length == 1
+            val isDottedInitial = second.contains('.')
+            val isInitial = isDottedInitial || second.length == 1
             if (!isInitial) return second
+            if (!isDottedInitial && second.length == 1 && tokens[0].length > 1) {
+                return tokens[0]
+            }
         }
         return parsed.firstName
     }

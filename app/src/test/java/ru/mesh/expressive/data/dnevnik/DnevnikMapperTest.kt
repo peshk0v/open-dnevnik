@@ -81,6 +81,13 @@ class DnevnikMapperTest {
     }
 
     @Test
+    fun greetingNameUsesFullFirstTokenWhenSecondIsBareSurnameInitial() {
+        val name = DnevnikMapper.parseShortName("Иван И")
+
+        assertEquals("Иван", DnevnikMapper.resolveGreetingName("Иван И", name))
+    }
+
+    @Test
     fun studyPeriodsMarkCurrentAndNormalizeDates() {
         val type = object : TypeToken<List<DnevnikReportingPeriod>>() {}.type
         val periods: List<DnevnikReportingPeriod> = gson.fromJson(
