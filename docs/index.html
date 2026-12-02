@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("dnevnik-theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+          return;
+        }
+        document.documentElement.setAttribute(
+          "data-theme",
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        );
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <title>Дневник — клиент Дневник.ру для Android</title>
+  <meta name="description" content="Расписание, домашние задания и оценки Дневник.ру в приложении для Android. Школы и колледжи, Material 3 Expressive, светлая и тёмная тема.">
+  <link rel="canonical" href="https://peshk0v.github.io/open-dnevnik/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Дневник">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Дневник — клиент Дневник.ру для Android">
+  <meta property="og:description" content="Расписание, домашние задания и оценки в приложении для Android. Школы и колледжи, Material 3 Expressive.">
+  <meta property="og:url" content="https://peshk0v.github.io/open-dnevnik/">
+  <meta property="og:image" content="https://peshk0v.github.io/open-dnevnik/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  <header class="site-header">
+    <div class="container header__inner">
+      <a class="brand" href="index.html" aria-label="Дневник — на главную">
+        <span class="brand__mark" aria-hidden="true">Д</span>
+        <span class="brand__name">Дневник</span>
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html" aria-current="page">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header__actions">
+        <button class="icon-button theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"></path>
+          </svg>
+        </button>
+        <button class="icon-button menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p><span class="pill">Клиент Дневник.ру</span></p>
+          <h1>Дневник</h1>
+          <p class="hero__lead">Расписание, домашние задания и оценки в одном приложении для Android. Для школ и колледжей, в интерфейсе Material 3 Expressive.</p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="download.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v10m0 0l4-4m-4 4l-4-4"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+              Скачать APK
+            </a>
+            <a class="button button--secondary" href="features.html">Посмотреть возможности</a>
+          </div>
+          <div class="hero__meta">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+              Android 8.0+
+            </span>
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z"></path></svg>
+              Открытый код · MIT
+            </span>
+          </div>
+        </div>
+        <div class="hero__visual">
+          <div class="phone">
+            <img src="assets/screenshots/dashboard.webp" width="720" height="1453" alt="Главный экран приложения: расписание на день и средний балл" loading="eager" fetchpriority="high">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Всё важное — на одном экране</h2>
+          <p>Профиль, расписание, задания и оценки без лишних переходов. Данные приходят из Дневник.ру.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                <path d="M8 3v4M16 3v4M3 10h18"></path>
+              </svg>
+            </div>
+            <h3>Расписание</h3>
+            <p>День и неделя, время урока или пары, кабинет и преподаватель.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="4" width="14" height="17" rx="2.5"></rect>
+                <path d="M9 4.5h6M9 10h6M9 14h6M9 18h4"></path>
+              </svg>
+            </div>
+            <h3>Домашние задания</h3>
+            <p>Фильтры по датам, подробности задания и отметка выполнения.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19V5M4 19h16"></path>
+                <path d="M8 15v-4M12 15V8M16 15v-6"></path>
+              </svg>
+            </div>
+            <h3>Оценки и GPA</h3>
+            <p>Периоды, итоговые оценки, средний и средневзвешенный балл.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 18h9a4 4 0 0 0 .8-7.9A6 6 0 0 0 5.6 9.4"></path>
+                <path d="M4 5l16 14"></path>
+              </svg>
+            </div>
+            <h3>Офлайн-кэш</h3>
+            <p>Профиль и расписание открываются без сети из сохранённых данных.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9l9-4 9 4-9 4-9-4Z"></path>
+                <path d="M7 11v4c0 1.7 2.2 3 5 3s5-1.3 5-3v-4"></path>
+                <path d="M21 9v5"></path>
+              </svg>
+            </div>
+            <h3>Школа и колледж</h3>
+            <p>Приложение определяет тип учреждения и использует «урок» или «пара».</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 0 18h1.4a2.6 2.6 0 0 0 0-5.2H13a2 2 0 0 1 0-4h3.2a5 5 0 0 0 0-10H12Z"></path>
+              </svg>
+            </div>
+            <h3>Material 3 Expressive</h3>
+            <p>Светлая и тёмная тема, AMOLED-чёрный и акцентные палитры.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-head">
+          <h2>Экраны приложения</h2>
+          <p>Реальные экраны текущей версии. Данные профиля на снимках размыты.</p>
+        </div>
+        <div class="screens-strip">
+          <a class="shot-card" href="screenshots.html">
+            <img src="assets/screenshots/dashboard.webp" width="720" height="1453" alt="Главный экран с расписанием и средним баллом" loading="lazy">
+            <span>Главный экран</span>
+            <small>Расписание на день и средний балл</small>
+          </a>
+          <a class="shot-card" href="screenshots.html">
+            <img src="assets/screenshots/schedule.webp" width="720" height="1453" alt="Расписание на неделю" loading="lazy">
+            <span>Расписание</span>
+            <small>Уроки или пары на неделю</small>
+          </a>
+          <a class="shot-card" href="screenshots.html">
+            <img src="assets/screenshots/homework.webp" width="720" height="1453" alt="Список домашних заданий" loading="lazy">
+            <span>Задания</span>
+            <small>Фильтры и статус выполнения</small>
+          </a>
+          <a class="shot-card" href="screenshots.html">
+            <img src="assets/screenshots/marks.webp" width="720" height="1453" alt="Оценки за период по предметам" loading="lazy">
+            <span>Оценки</span>
+            <small>Периоды и предметы</small>
+          </a>
+        </div>
+        <p style="margin: 28px 0 0;"><a class="button button--secondary" href="screenshots.html">Все скриншоты</a></p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta">
+          <div class="cta__copy">
+            <h2>Попробуйте Дневник</h2>
+            <p>APK доступен на GitHub Releases. Нужен Android 8.0 или новее и аккаунт Дневник.ру.</p>
+          </div>
+          <a class="button" href="download.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v10m0 0l4-4m-4 4l-4-4"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+            Скачать APK
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div>
+        <a class="brand" href="index.html" aria-label="Дневник — на главную">
+          <span class="brand__mark" aria-hidden="true">Д</span>
+          <span class="brand__name">Дневник</span>
+        </a>
+        <p>Неофициальный клиент Дневник.ру для Android. Открытый исходный код, лицензия MIT.</p>
+      </div>
+      <nav class="footer__links" aria-label="Ссылки в подвале">
+        <a href="features.html">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/peshk0v/open-dnevnik/blob/main/docs/dnevnik-api.md" target="_blank" rel="noopener">API</a>
+      </nav>
+    </div>
+    <div class="container footer__bottom">
+      <span>© 2026 Дневник</span>
+      <span>Неофициальный проект. Дневник.ру — товарный знак соответствующих правообладателей.</span>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>

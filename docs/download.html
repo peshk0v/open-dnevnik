@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("dnevnik-theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+          return;
+        }
+        document.documentElement.setAttribute(
+          "data-theme",
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        );
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <title>Загрузка — Дневник</title>
+  <meta name="description" content="Скачать APK клиента Дневник.ру для Android. Требования, пошаговая установка и ответы на вопросы.">
+  <link rel="canonical" href="https://peshk0v.github.io/open-dnevnik/download.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Дневник">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Загрузка — Дневник">
+  <meta property="og:description" content="Скачать APK клиента Дневник.ру для Android. Требования, установка и ответы на вопросы.">
+  <meta property="og:url" content="https://peshk0v.github.io/open-dnevnik/download.html">
+  <meta property="og:image" content="https://peshk0v.github.io/open-dnevnik/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  <header class="site-header">
+    <div class="container header__inner">
+      <a class="brand" href="index.html" aria-label="Дневник — на главную">
+        <span class="brand__mark" aria-hidden="true">Д</span>
+        <span class="brand__name">Дневник</span>
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html" aria-current="page">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header__actions">
+        <button class="icon-button theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"></path>
+          </svg>
+        </button>
+        <button class="icon-button menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p><span class="pill">Android 8.0+</span></p>
+        <h1>Скачать Дневник</h1>
+        <p>APK распространяется через GitHub Releases. Ниже — требования, порядок установки и ответы на частые вопросы.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container download-grid">
+        <div>
+          <div class="release-card">
+            <div>
+              <p class="release-card__version" id="release-version">Последний релиз</p>
+              <p class="release-card__meta" id="release-date">Версия и дата публикации — на GitHub</p>
+            </div>
+            <a class="button button--primary" id="release-link" href="https://github.com/peshk0v/open-dnevnik/releases/latest">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v10m0 0l4-4m-4 4l-4-4"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+              Скачать APK
+            </a>
+          </div>
+          <p style="margin: 16px 0 24px; color: var(--muted); font-size: 0.92rem;">Кнопка всегда ведёт на страницу последнего релиза. Если GitHub API недоступен, версия и дата останутся пустыми, а ссылка продолжит работать.</p>
+          <div class="notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l8 4v5c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V7l8-4Z"></path>
+              <path d="M12 8v4M12 16h.01"></path>
+            </svg>
+            <p><strong>Подпись сборки.</strong> Если APK подписан другим ключом, Android не установит его поверх старой версии. В этом случае удалите предыдущую версию; локальные настройки и кэш будут удалены.</p>
+          </div>
+        </div>
+        <div class="feature-row__visual">
+          <div class="phone">
+            <img src="assets/screenshots/dashboard.webp" width="720" height="1453" alt="Главный экран приложения Дневник" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-head">
+          <h2>Требования</h2>
+        </div>
+        <ul class="check-list">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+            <span>Android 8.0 (API 26) или новее.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+            <span>Подключение к интернету для загрузки данных.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+            <span>Аккаунт Дневник.ру: логин и пароль или вход через ЕСИА.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"></path></svg>
+            <span>Разрешение на установку приложений из неизвестных источников.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-head">
+          <h2>Установка</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step__num" aria-hidden="true">1</div>
+            <div>
+              <h3>Скачайте APK</h3>
+              <p>Откройте страницу последнего релиза и скачайте файл <code>.apk</code> из Assets.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step__num" aria-hidden="true">2</div>
+            <div>
+              <h3>Разрешите установку</h3>
+              <p>Если Android попросит, разрешите установку из этого источника для браузера или файлового менеджера.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step__num" aria-hidden="true">3</div>
+            <div>
+              <h3>Откройте файл</h3>
+              <p>Нажмите на скачанный APK и подтвердите установку.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step__num" aria-hidden="true">4</div>
+            <div>
+              <h3>Войдите в аккаунт</h3>
+              <p>Запустите приложение и войдите по логину и паролю Дневник.ру или через ЕСИА.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-head">
+          <h2>Вопросы</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Это официальное приложение Дневник.ру?</summary>
+            <p>Нет. Это неофициальный клиент с открытым исходным кодом. Проект не связан с Дневник.ру.</p>
+          </details>
+          <details>
+            <summary>Почему Android предупреждает об установке?</summary>
+            <p>APK распространяется вне Google Play. Система может попросить разрешить установку из неизвестных источников — это стандартное предупреждение для таких файлов.</p>
+          </details>
+          <details>
+            <summary>Нужен ли аккаунт Дневник.ру?</summary>
+            <p>Да. Без аккаунта приложение не загрузит профиль, расписание, задания и оценки. Войти можно по логину и паролю или через ЕСИА.</p>
+          </details>
+          <details>
+            <summary>Поддерживаются ли колледжи?</summary>
+            <p>Да. Приложение определяет тип учреждения и использует термин «пара» вместо «урок» там, где это нужно.</p>
+          </details>
+          <details>
+            <summary>Что делать при ошибке «Приложение не установлено»?</summary>
+            <p>Проверьте, что APK скачался полностью и установка из этого источника разрешена. Если вы устанавливаете сборку с другой подписью, удалите предыдущую версию и попробуйте снова.</p>
+          </details>
+          <details>
+            <summary>Где посмотреть изменения?</summary>
+            <p>История версий и файлы релизов опубликованы на <a href="https://github.com/peshk0v/open-dnevnik/releases" target="_blank" rel="noopener">GitHub Releases</a>. Краткая история есть на странице <a href="changelog.html">«Изменения»</a>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div>
+        <a class="brand" href="index.html" aria-label="Дневник — на главную">
+          <span class="brand__mark" aria-hidden="true">Д</span>
+          <span class="brand__name">Дневник</span>
+        </a>
+        <p>Неофициальный клиент Дневник.ру для Android. Открытый исходный код, лицензия MIT.</p>
+      </div>
+      <nav class="footer__links" aria-label="Ссылки в подвале">
+        <a href="features.html">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/peshk0v/open-dnevnik/blob/main/docs/dnevnik-api.md" target="_blank" rel="noopener">API</a>
+      </nav>
+    </div>
+    <div class="container footer__bottom">
+      <span>© 2026 Дневник</span>
+      <span>Неофициальный проект. Дневник.ру — товарный знак соответствующих правообладателей.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var version = document.getElementById("release-version");
+      var date = document.getElementById("release-date");
+      if (!version || !date) {
+        return;
+      }
+      fetch("https://api.github.com/repos/peshk0v/open-dnevnik/releases/latest", {
+        headers: { "Accept": "application/vnd.github+json" }
+      })
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error("release request failed");
+          }
+          return response.json();
+        })
+        .then(function (release) {
+          version.textContent = release.name || release.tag_name || "Последний релиз";
+          if (release.published_at) {
+            var published = new Date(release.published_at);
+            date.textContent = "Опубликован " + published.toLocaleDateString("ru-RU", {
+              day: "numeric",
+              month: "long",
+              year: "numeric"
+            });
+          } else {
+            date.textContent = "Версия и дата публикации — на GitHub";
+          }
+        })
+        .catch(function () {
+          version.textContent = "Последний релиз";
+          date.textContent = "Версия и дата публикации — на GitHub";
+        });
+    })();
+  </script>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>

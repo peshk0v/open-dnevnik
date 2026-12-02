@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("dnevnik-theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+          return;
+        }
+        document.documentElement.setAttribute(
+          "data-theme",
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        );
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <title>Возможности — Дневник</title>
+  <meta name="description" content="Расписание, домашние задания, оценки и GPA, офлайн-кэш и темы оформления в клиенте Дневник.ру для Android.">
+  <link rel="canonical" href="https://peshk0v.github.io/open-dnevnik/features.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Дневник">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Возможности — Дневник">
+  <meta property="og:description" content="Расписание, домашние задания, оценки и GPA, офлайн-кэш и темы оформления в клиенте Дневник.ру.">
+  <meta property="og:url" content="https://peshk0v.github.io/open-dnevnik/features.html">
+  <meta property="og:image" content="https://peshk0v.github.io/open-dnevnik/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  <header class="site-header">
+    <div class="container header__inner">
+      <a class="brand" href="index.html" aria-label="Дневник — на главную">
+        <span class="brand__mark" aria-hidden="true">Д</span>
+        <span class="brand__name">Дневник</span>
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Основная навигация">
+        <a href="index.html">Главная</a>
+        <a href="features.html" aria-current="page">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header__actions">
+        <button class="icon-button theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"></path>
+          </svg>
+        </button>
+        <button class="icon-button menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <p><span class="pill">Что умеет приложение</span></p>
+        <h1>Возможности</h1>
+        <p>Всё, что нужно для повседневной учёбы: вход в аккаунт, расписание, задания и оценки. Интерфейс подстраивается под школу или колледж.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="feature-row">
+          <div class="feature-row__text">
+            <h2>Вход и профиль</h2>
+            <p>Используйте логин и пароль от личного кабинета Дневник.ру или войдите через ЕСИА. Приложение сохраняет сессию, чтобы не вводить данные каждый раз.</p>
+            <ul>
+              <li>Вход по логину и паролю Дневник.ру.</li>
+              <li>Вход через ЕСИА во встроенном браузере.</li>
+              <li>Профиль с именем, классом или группой, школой или колледжем.</li>
+              <li>Токены и локальный кэш хранятся в EncryptedSharedPreferences.</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/login.webp" width="720" height="1453" alt="Экран входа в Дневник.ру с вкладками «Логин и пароль» и «ЕСИА»" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-row feature-row--reverse">
+          <div class="feature-row__text">
+            <h2>Расписание</h2>
+            <p>Смотрите расписание на день или всю неделю. В карточке занятия — время, кабинет, преподаватель и домашнее задание.</p>
+            <ul>
+              <li>Переключение между днями недели.</li>
+              <li>Отдельный экран расписания и блок «Сегодня / Завтра» на главной.</li>
+              <li>Уроки для школ и пары для колледжей.</li>
+              <li>Сохранённое расписание доступно без сети.</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/schedule.webp" width="720" height="1453" alt="Расписание на неделю с занятиями и домашними заданиями" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-row__text">
+            <h2>Домашние задания</h2>
+            <p>Задания собраны по датам. Можно быстро посмотреть, что задано на сегодня или на завтра, открыть подробности и отметить выполненное.</p>
+            <ul>
+              <li>Фильтры «На сегодня», «На завтра», «Все», «Прошлые» и «Активные».</li>
+              <li>Карточка задания с предметом, описанием и сроком сдачи.</li>
+              <li>Отметка «Выполнено» сохраняется локально.</li>
+              <li>Выполненные задания можно скрыть в настройках.</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/homework.webp" width="720" height="1453" alt="Список домашних заданий с фильтрами по датам" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-row feature-row--reverse">
+          <div class="feature-row__text">
+            <h2>Оценки и GPA</h2>
+            <p>Оценки за период показываются по предметам. Итоговые отметки, средний и средневзвешенный балл помогают увидеть общую картину.</p>
+            <ul>
+              <li>Периоды: четверти, семестры или весь учебный год.</li>
+              <li>Разбивка по предметам и по датам.</li>
+              <li>Итоговые оценки и прогноз по предмету.</li>
+              <li>Средний и средневзвешенный балл.</li>
+              <li>Нечисловые отметки: «З», «А», «ОСВ», «Н/А».</li>
+              <li>История оценок по предмету.</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/marks.webp" width="720" height="1453" alt="Оценки за семестр по предметам" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-row__text">
+            <h2>Внешний вид</h2>
+            <p>Светлая, тёмная или системная тема. Цвет интерфейса можно выбрать из акцентных палитр или доверить Monet.</p>
+            <ul>
+              <li>Светлая, тёмная и системная тема.</li>
+              <li>AMOLED-чёрный фон для OLED-экранов.</li>
+              <li>Monet и акцентные палитры.</li>
+              <li>Обои, полупрозрачные карточки и пружинные анимации.</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/settings.webp" width="720" height="1453" alt="Настройки внешнего вида: тема, AMOLED и акцентные цвета" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-row feature-row--reverse">
+          <div class="feature-row__text">
+            <h2>Данные и обновления</h2>
+            <p>Приложение работает с API Дневник.ру и сохраняет ключевые данные локально. Новые версии проверяются на GitHub.</p>
+            <ul>
+              <li>Офлайн-кэш профиля и расписания.</li>
+              <li>Проверка обновлений и переход к релизу на GitHub.</li>
+              <li>Настраиваемый период автообновления данных.</li>
+              <li>Определение школы или колледжа и терминологии «урок» / «пара».</li>
+            </ul>
+          </div>
+          <div class="feature-row__visual">
+            <div class="phone">
+              <img src="assets/screenshots/dark.webp" width="720" height="1453" alt="Главный экран в тёмной теме" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <p style="margin: 32px 0 0; color: var(--muted);">Данные профиля и оценки на скриншотах размыты.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <div class="cta">
+          <div class="cta__copy">
+            <h2>Готово к установке</h2>
+            <p>Скачайте APK на GitHub Releases. Android 8.0 или новее, аккаунт Дневник.ру.</p>
+          </div>
+          <a class="button" href="download.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v10m0 0l4-4m-4 4l-4-4"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+            Скачать APK
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div>
+        <a class="brand" href="index.html" aria-label="Дневник — на главную">
+          <span class="brand__mark" aria-hidden="true">Д</span>
+          <span class="brand__name">Дневник</span>
+        </a>
+        <p>Неофициальный клиент Дневник.ру для Android. Открытый исходный код, лицензия MIT.</p>
+      </div>
+      <nav class="footer__links" aria-label="Ссылки в подвале">
+        <a href="features.html">Возможности</a>
+        <a href="screenshots.html">Скриншоты</a>
+        <a href="download.html">Загрузка</a>
+        <a href="changelog.html">Изменения</a>
+        <a href="https://github.com/peshk0v/open-dnevnik" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/peshk0v/open-dnevnik/blob/main/docs/dnevnik-api.md" target="_blank" rel="noopener">API</a>
+      </nav>
+    </div>
+    <div class="container footer__bottom">
+      <span>© 2026 Дневник</span>
+      <span>Неофициальный проект. Дневник.ру — товарный знак соответствующих правообладателей.</span>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>
