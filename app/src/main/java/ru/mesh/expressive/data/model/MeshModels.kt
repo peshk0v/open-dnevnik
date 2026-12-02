@@ -19,6 +19,7 @@ data class StudentProfile(
     val firstName: String = "",
     val lastName: String = "",
     val middleName: String = "",
+    val greetingName: String = "",
     val className: String = "",
     val schoolName: String = "",
     val gpa: Double = 0.0,

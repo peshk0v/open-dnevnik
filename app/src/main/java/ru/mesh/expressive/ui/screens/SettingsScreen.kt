@@ -306,7 +306,12 @@ fun SettingsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (viewModel.isLoggedIn) "${profile.firstName} ${profile.lastName}" else "Демо-режим",
+                                text = if (viewModel.isLoggedIn) {
+                                    listOf(profile.lastName, profile.firstName, profile.middleName)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" ")
+                                        .ifBlank { "Ученик" }
+                                } else "Вход",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -314,7 +319,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (viewModel.isLoggedIn) "${profile.className} • ${profile.schoolName}" else "Локальные демо-данные",
+                                text = if (viewModel.isLoggedIn) {
+                                    listOf(profile.className, profile.schoolName)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" • ")
+                                } else "Нажмите, чтобы войти",
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

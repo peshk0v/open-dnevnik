@@ -1170,7 +1170,7 @@ class MeshMainViewModel(
     }
 
     val isLoggedIn: Boolean
-        get() = sessionManager.isLoggedIn
+        get() = sessionManager.isLoggedIn || sessionManager.isDnevnikLoggedIn
 
     val currentAuthToken: String?
         get() = sessionManager.authToken

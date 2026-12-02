@@ -60,6 +60,27 @@ class DnevnikMapperTest {
     }
 
     @Test
+    fun greetingNameUsesGivenNameFromFullShortName() {
+        val name = DnevnikMapper.parseShortName("Иванов Иван Иванович")
+
+        assertEquals("Иван", DnevnikMapper.resolveGreetingName("Иванов Иван Иванович", name))
+    }
+
+    @Test
+    fun greetingNameFallsBackToFirstNameForInitials() {
+        val name = DnevnikMapper.parseShortName("Иванов И.И.")
+
+        assertEquals("И", DnevnikMapper.resolveGreetingName("Иванов И.И.", name))
+    }
+
+    @Test
+    fun greetingNameIsEmptyForSingleToken() {
+        val name = DnevnikMapper.parseShortName("И")
+
+        assertEquals("", DnevnikMapper.resolveGreetingName("И", name))
+    }
+
+    @Test
     fun studyPeriodsMarkCurrentAndNormalizeDates() {
         val type = object : TypeToken<List<DnevnikReportingPeriod>>() {}.type
         val periods: List<DnevnikReportingPeriod> = gson.fromJson(

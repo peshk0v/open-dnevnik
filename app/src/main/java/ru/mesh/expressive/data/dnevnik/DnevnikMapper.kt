@@ -38,7 +38,8 @@ object DnevnikMapper {
         group: DnevnikEduGroup? = null,
         school: DnevnikSchool? = null
     ): StudentProfile {
-        val name = parseShortName(person?.shortName ?: me.shortName)
+        val rawShortName = person?.shortName ?: me.shortName
+        val name = parseShortName(rawShortName)
         val personId = me.personId ?: person?.id ?: 0L
         return StudentProfile(
             id = (me.userId ?: 0L).takeIf { it > 0L }?.toString().orEmpty(),
@@ -48,6 +49,7 @@ object DnevnikMapper {
             firstName = name.firstName,
             lastName = name.lastName,
             middleName = name.middleName,
+            greetingName = resolveGreetingName(rawShortName, name),
             className = group?.name.orEmpty(),
             schoolName = school?.name?.takeIf { it.isNotBlank() }
                 ?: school?.fullName.orEmpty()
@@ -164,6 +166,18 @@ object DnevnikMapper {
                 middleName = ""
             )
         }
+    }
+
+    fun resolveGreetingName(value: String?, parsed: PersonName): String {
+        val tokens = value.orEmpty().trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+        if (tokens.size >= 2) {
+            val second = tokens[1]
+            val isInitial = second.contains('.') || second.length == 1
+            if (!isInitial) return second
+        }
+        return parsed.firstName
     }
 
     fun normalizeDate(value: String?): String =

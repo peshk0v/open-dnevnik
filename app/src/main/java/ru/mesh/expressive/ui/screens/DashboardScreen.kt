@@ -237,8 +237,7 @@ fun DashboardContent(
         if (idx >= 0) {
             val itemOffset = (if (!epguSyncError.isNullOrBlank()) 1 else 0) +
                 (if (isDnevnikOffline) 1 else 0)
-            val demoOffset = if (!isLoggedIn) 1 else 0
-            gridState.animateScrollToItem(idx + itemOffset + demoOffset)
+            gridState.animateScrollToItem(idx + itemOffset)
             pendingScrollToBlock = null
         }
     }
@@ -378,59 +377,6 @@ fun DashboardContent(
                                 TextButton(onClick = onRefresh) {
                                     Text("Повторить")
                                 }
-                            }
-                        }
-                    }
-                }
-
-                if (!isLoggedIn) {
-                    item(key = "demo_banner", span = { GridItemSpan(2) }) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(ExpressiveCardShape)
-                                .clickable(enabled = !isEditMode) { onNavigate(MainTab.AUTH) },
-                            shape = ExpressiveCardShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Info,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = "Демонстрационный режим",
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                                        )
-                                        Text(
-                                            text = "Данные вымышлены. Нажмите для входа через mos.ru",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                                        )
-                                    }
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
                             }
                         }
                     }
@@ -768,7 +714,9 @@ private fun DashboardBlockItemContent(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (profile.firstName.isNotBlank()) "Привет, ${profile.firstName}!" else "Дневник",
+                            text = if (profile.greetingName.isNotBlank() || profile.firstName.isNotBlank()) {
+                                "Привет, ${profile.greetingName.ifBlank { profile.firstName }}!"
+                            } else "Дневник",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
