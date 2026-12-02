@@ -25,6 +25,8 @@ import java.time.temporal.TemporalAdjusters
 import ru.mesh.expressive.MeshApplication
 import ru.mesh.expressive.util.CollegeScheduleUtils
 import ru.mesh.expressive.data.dnevnik.DnevnikApiError
+import ru.mesh.expressive.data.dnevnik.DnevnikHomeworkRepository
+import ru.mesh.expressive.data.dnevnik.DnevnikMarksRepository
 import ru.mesh.expressive.data.dnevnik.DnevnikScheduleRepository
 import ru.mesh.expressive.data.local.CookieRefresh
 import ru.mesh.expressive.data.local.SessionManager
@@ -425,6 +427,8 @@ class MeshMainViewModel(
     val semesterAcademicRanks: StateFlow<List<AcademicClassRankItem>> = _semesterAcademicRanks.asStateFlow()
 
     val dnevnikRepository: DnevnikScheduleRepository = DnevnikScheduleRepository(sessionManager)
+    val dnevnikHomeworkRepository: DnevnikHomeworkRepository = DnevnikHomeworkRepository(sessionManager)
+    val dnevnikMarksRepository: DnevnikMarksRepository = DnevnikMarksRepository(sessionManager)
 
     private val _isDnevnikMode = MutableStateFlow(sessionManager.isDnevnikLoggedIn)
     val isDnevnikMode: StateFlow<Boolean> = _isDnevnikMode.asStateFlow()
@@ -433,6 +437,24 @@ class MeshMainViewModel(
     private val _dnevnikWeek = MutableStateFlow<Map<String, List<LessonScheduleItem>>>(emptyMap())
     private val _dnevnikOffline = MutableStateFlow(false)
     val dnevnikOffline: StateFlow<Boolean> = _dnevnikOffline.asStateFlow()
+
+    private val _dnevnikHomework = MutableStateFlow(
+        sessionManager.cachedDnevnikHomeworkList.orEmpty()
+    )
+    val dnevnikHomework: StateFlow<List<HomeworkItem>> = _dnevnikHomework.asStateFlow()
+
+    private val _dnevnikSubjectSummaries = MutableStateFlow(
+        sessionManager.cachedDnevnikSubjectSummaries.orEmpty()
+    )
+    val dnevnikSubjectSummaries: StateFlow<List<SubjectSummary>> =
+        _dnevnikSubjectSummaries.asStateFlow()
+
+    private val _dnevnikStudyPeriods = MutableStateFlow<List<StudyPeriodOption>>(emptyList())
+    val dnevnikStudyPeriods: StateFlow<List<StudyPeriodOption>> =
+        _dnevnikStudyPeriods.asStateFlow()
+
+    private val _dnevnikSelectedPeriodId = MutableStateFlow<String?>(null)
+    val dnevnikSelectedPeriodId: StateFlow<String?> = _dnevnikSelectedPeriodId.asStateFlow()
 
     val studentProfile: StateFlow<StudentProfile> = combine(
         repository.studentProfile,
@@ -463,9 +485,33 @@ class MeshMainViewModel(
     ) { meshTomorrow, week, isDnevnik ->
         if (isDnevnik) week[LocalDate.now().plusDays(1).toString()].orEmpty() else meshTomorrow
     }.stateIn(viewModelScope, SharingStarted.Eagerly, repository.scheduleTomorrow.value)
-    val homeworkList: StateFlow<List<HomeworkItem>> = repository.homeworkList
-    val subjectSummaries: StateFlow<List<SubjectSummary>> = repository.subjectSummaries
-    val recentMarks: StateFlow<List<MarkItem>> = repository.subjectSummaries
+    val homeworkList: StateFlow<List<HomeworkItem>> = combine(
+        repository.homeworkList,
+        _dnevnikHomework,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            if (sessionManager.isDnevnikLoggedIn) _dnevnikHomework.value else repository.homeworkList.value
+        )
+
+    val subjectSummaries: StateFlow<List<SubjectSummary>> = combine(
+        repository.subjectSummaries,
+        _dnevnikSubjectSummaries,
+        _isDnevnikMode
+    ) { mesh, dnevnik, isDnevnik -> if (isDnevnik) dnevnik else mesh }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            if (sessionManager.isDnevnikLoggedIn) {
+                _dnevnikSubjectSummaries.value
+            } else {
+                repository.subjectSummaries.value
+            }
+        )
+
+    val recentMarks: StateFlow<List<MarkItem>> = subjectSummaries
         .map { summaries ->
             summaries
                 .flatMap { subj ->
@@ -542,6 +588,18 @@ class MeshMainViewModel(
                 _currentTab.value = MainTab.AUTH
             }
         }
+        viewModelScope.launch {
+            dnevnikHomeworkRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
+            }
+        }
+        viewModelScope.launch {
+            dnevnikMarksRepository.unauthorized.collect {
+                _isDnevnikMode.value = false
+                _currentTab.value = MainTab.AUTH
+            }
+        }
         if (sessionManager.isDnevnikLoggedIn) {
             refreshDnevnikData()
         }
@@ -571,11 +629,63 @@ class MeshMainViewModel(
                     .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 dnevnikRepository.loadWeek(monday, monday.plusDays(6))
                     .onSuccess { _dnevnikWeek.value = it }
-                _dnevnikOffline.value = dnevnikRepository.isOffline.value
+
+                loadDnevnikHomework()
+                loadDnevnikMarks()
+                updateDnevnikOfflineState()
             } finally {
                 _isRefreshing.value = false
             }
         }
+    }
+
+    /** Задания на прошлую неделю и две недели вперёд. */
+    private suspend fun loadDnevnikHomework() {
+        val today = LocalDate.now()
+        dnevnikHomeworkRepository.loadRange(today.minusDays(7), today.plusDays(14))
+            .onSuccess { _dnevnikHomework.value = it }
+    }
+
+    private suspend fun loadDnevnikMarks() {
+        val periods = dnevnikMarksRepository.loadStudyPeriods().getOrNull().orEmpty()
+        if (periods.isNotEmpty()) {
+            _dnevnikStudyPeriods.value = periods
+        }
+        val selectedId = _dnevnikSelectedPeriodId.value
+        val today = LocalDate.now().toString()
+        val period = periods.firstOrNull { it.id == selectedId }
+            ?: periods.firstOrNull { it.isCurrent }
+            ?: periods.filter { it.endDate.isNotBlank() && it.endDate < today }
+                .maxByOrNull { it.endDate }
+            ?: periods.lastOrNull()
+            ?: return
+
+        _dnevnikSelectedPeriodId.value = period.id
+        dnevnikMarksRepository.loadSubjectSummaries(period.id)
+            .onSuccess { _dnevnikSubjectSummaries.value = it }
+    }
+
+    fun selectDnevnikPeriod(periodId: String) {
+        if (_dnevnikSelectedPeriodId.value == periodId) return
+        _dnevnikSelectedPeriodId.value = periodId
+        dnevnikMarksRepository.invalidatePeriodCache()
+        _dnevnikSubjectSummaries.value = emptyList()
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                dnevnikMarksRepository.loadSubjectSummaries(periodId)
+                    .onSuccess { _dnevnikSubjectSummaries.value = it }
+                updateDnevnikOfflineState()
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
+    private fun updateDnevnikOfflineState() {
+        _dnevnikOffline.value = dnevnikRepository.isOffline.value ||
+            dnevnikHomeworkRepository.isOffline.value ||
+            dnevnikMarksRepository.isOffline.value
     }
 
     val activeGpa: StateFlow<Double> = combine(
@@ -1397,6 +1507,10 @@ class MeshMainViewModel(
     }
 
     fun toggleHomework(id: String) {
+        if (_isDnevnikMode.value) {
+            _dnevnikHomework.value = dnevnikHomeworkRepository.toggleDone(id)
+            return
+        }
         repository.toggleHomework(id)
     }
 
@@ -2245,6 +2359,11 @@ class MeshMainViewModel(
         _dnevnikProfile.value = StudentProfile()
         _dnevnikWeek.value = emptyMap()
         _dnevnikOffline.value = false
+        _dnevnikHomework.value = emptyList()
+        _dnevnikSubjectSummaries.value = emptyList()
+        _dnevnikStudyPeriods.value = emptyList()
+        _dnevnikSelectedPeriodId.value = null
+        dnevnikMarksRepository.invalidatePeriodCache()
         setCookieSessionLogin(false)
         _currentTab.value = MainTab.AUTH
     }
@@ -2553,6 +2672,10 @@ class MeshMainViewModel(
         homework: ru.mesh.expressive.data.model.HomeworkItem,
         forceRefresh: Boolean = false
     ) {
+        if (_isDnevnikMode.value) {
+            _selectedHomeworkForDetails.value = homework
+            return
+        }
         val (preFiles, preTests) = ru.mesh.expressive.data.repository.partitionTestAndFileMaterials(
             homework.teacherFiles,
             homework.testMaterials

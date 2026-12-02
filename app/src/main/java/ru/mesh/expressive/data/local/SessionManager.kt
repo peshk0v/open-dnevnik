@@ -701,6 +701,22 @@ class SessionManager(context: Context) : DnevnikSessionStore {
         get() = getJson("cached_homework_list")
         set(value) = saveJson("cached_homework_list", value)
 
+    override var cachedDnevnikHomeworkList: List<HomeworkItem>?
+        get() = getJson("cached_dnevnik_homework_list")
+        set(value) = saveJson("cached_dnevnik_homework_list", value)
+
+    override var cachedDnevnikMarks: List<MarkItem>?
+        get() = getJson("cached_dnevnik_marks")
+        set(value) = saveJson("cached_dnevnik_marks", value)
+
+    override var cachedDnevnikSubjectSummaries: List<SubjectSummary>?
+        get() = getJson("cached_dnevnik_subject_summaries")
+        set(value) = saveJson("cached_dnevnik_subject_summaries", value)
+
+    override var cachedDnevnikMarksPeriodId: String?
+        get() = prefs.getString("cached_dnevnik_marks_period_id", null)
+        set(value) = prefs.edit().putString("cached_dnevnik_marks_period_id", value).apply()
+
     var cachedSubjectSummaries: List<SubjectSummary>?
         get() = getJson("cached_subject_summaries")
         set(value) = saveJson("cached_subject_summaries", value)

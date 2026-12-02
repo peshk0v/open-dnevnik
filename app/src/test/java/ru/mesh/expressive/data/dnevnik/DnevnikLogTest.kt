@@ -49,4 +49,29 @@ class DnevnikLogTest {
         assertEquals("status=204 keys=", DnevnikLog.describe(204, null))
         assertTrue(DnevnikLog.topLevelKeys("").isEmpty())
     }
+
+    @Test
+    fun marksAndPersonalDataAreNotLogged() {
+        val json = """
+            {
+              "person": {"shortName": "Петров Пётр Петрович", "phone": "+7 900 000-00-00"},
+              "mark": {"value": 5, "comment": "молодец"},
+              "cookie": "sessionid=abc123",
+              "token": "eyJhbGciOiJIUzI1NiJ9.secret"
+            }
+        """.trimIndent()
+
+        val line = DnevnikLog.describe(200, json)
+
+        assertTrue(line.contains("person"))
+        assertTrue(line.contains("mark"))
+        assertTrue(line.contains("cookie"))
+        assertTrue(line.contains("token"))
+        assertFalse(line.contains("Петров"))
+        assertFalse(line.contains("+7 900"))
+        assertFalse(line.contains("молодец"))
+        assertFalse(line.contains("abc123"))
+        assertFalse(line.contains("eyJhbGciOiJIUzI1NiJ9"))
+        assertFalse(line.contains("value"))
+    }
 }

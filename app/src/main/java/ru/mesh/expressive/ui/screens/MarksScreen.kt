@@ -1,5 +1,6 @@
 package ru.mesh.expressive.ui.screens
 
+import ru.mesh.expressive.ui.components.DnevnikOfflineBanner
 import ru.mesh.expressive.ui.components.ExpressiveIconButton
 
 import androidx.compose.animation.AnimatedVisibility
@@ -62,16 +63,32 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
     val corePeriods by viewModel.corePeriods.collectAsState()
     val studyPeriodMode by viewModel.studyPeriodMode.collectAsState()
     val studentProfile by viewModel.studentProfile.collectAsState()
+    val isDnevnikMode by viewModel.isDnevnikMode.collectAsState()
+    val dnevnikStudyPeriods by viewModel.dnevnikStudyPeriods.collectAsState()
+    val dnevnikSelectedPeriodId by viewModel.dnevnikSelectedPeriodId.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
     // 1. Вычисляем список учебных периодов (четверти / триместры / полугодия / модули) из API или настройки
-    val studyPeriods = remember(periodsSchedules, corePeriods, subjectSummaries, studyPeriodMode, studentProfile.className) {
-        ru.mesh.expressive.util.DateUtils.resolveStudyPeriods(
-            periodsSchedules = periodsSchedules,
-            subjectSummaries = subjectSummaries,
-            periodMode = studyPeriodMode,
-            className = studentProfile.className,
-            corePeriods = corePeriods
-        )
+    val studyPeriods = remember(
+        periodsSchedules,
+        corePeriods,
+        subjectSummaries,
+        studyPeriodMode,
+        studentProfile.className,
+        isDnevnikMode,
+        dnevnikStudyPeriods
+    ) {
+        if (isDnevnikMode) {
+            dnevnikStudyPeriods
+        } else {
+            ru.mesh.expressive.util.DateUtils.resolveStudyPeriods(
+                periodsSchedules = periodsSchedules,
+                subjectSummaries = subjectSummaries,
+                periodMode = studyPeriodMode,
+                className = studentProfile.className,
+                corePeriods = corePeriods
+            )
+        }
     }
 
     val allPeriodsOption = remember {
@@ -91,31 +108,44 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
 
     // Автоопределение активного периода при запуске или загрузке расписания:
     // если текущая четверть еще не началась (и в ней 0 оценок), открываем последнюю завершенную
-    var selectedPeriod by remember(studyPeriods, subjectSummaries) {
-        val current = studyPeriods.firstOrNull { it.isCurrent }
-        val isCurrentActiveToday = current != null &&
-            current.startDate.isNotBlank() &&
-            current.endDate.isNotBlank() &&
-            todayDateStr in current.startDate..current.endDate
-        val currentHasMarks = current != null && subjectSummaries.any { subj ->
-            val hasPeriodData = subj.periods.any { p ->
-                (p.title.contains(current.title, ignoreCase = true) ||
-                    current.title.contains(p.title, ignoreCase = true)) &&
-                    (p.marks.isNotEmpty() || p.average > 0.0 || !p.fixedValue.isNullOrBlank())
-            }
-            val hasDateMarks = current.startDate.isNotBlank() && current.endDate.isNotBlank() &&
-                subj.marks.any { m ->
-                    val d = m.date.substringBefore("T").trim()
-                    d.isNotBlank() && d in current.startDate..current.endDate
-                }
-            hasPeriodData || hasDateMarks
-        }
-        val initial = if (current != null && (currentHasMarks || isCurrentActiveToday)) {
-            current
+    var selectedPeriod by remember(
+        studyPeriods,
+        subjectSummaries,
+        isDnevnikMode,
+        dnevnikSelectedPeriodId
+    ) {
+        if (isDnevnikMode) {
+            val initial = dnevnikStudyPeriods.firstOrNull { it.id == dnevnikSelectedPeriodId }
+                ?: dnevnikStudyPeriods.firstOrNull { it.isCurrent }
+                ?: dnevnikStudyPeriods.lastOrNull()
+                ?: allPeriodsOption
+            mutableStateOf(initial)
         } else {
-            latestCompletedPeriod ?: current ?: studyPeriods.firstOrNull() ?: allPeriodsOption
+            val current = studyPeriods.firstOrNull { it.isCurrent }
+            val isCurrentActiveToday = current != null &&
+                current.startDate.isNotBlank() &&
+                current.endDate.isNotBlank() &&
+                todayDateStr in current.startDate..current.endDate
+            val currentHasMarks = current != null && subjectSummaries.any { subj ->
+                val hasPeriodData = subj.periods.any { p ->
+                    (p.title.contains(current.title, ignoreCase = true) ||
+                        current.title.contains(p.title, ignoreCase = true)) &&
+                        (p.marks.isNotEmpty() || p.average > 0.0 || !p.fixedValue.isNullOrBlank())
+                }
+                val hasDateMarks = current.startDate.isNotBlank() && current.endDate.isNotBlank() &&
+                    subj.marks.any { m ->
+                        val d = m.date.substringBefore("T").trim()
+                        d.isNotBlank() && d in current.startDate..current.endDate
+                    }
+                hasPeriodData || hasDateMarks
+            }
+            val initial = if (current != null && (currentHasMarks || isCurrentActiveToday)) {
+                current
+            } else {
+                latestCompletedPeriod ?: current ?: studyPeriods.firstOrNull() ?: allPeriodsOption
+            }
+            mutableStateOf(initial)
         }
-        mutableStateOf(initial)
     }
 
     // Фильтрация предметов и пересчет среднего балла и итоговых оценок под выбранный период
@@ -215,7 +245,7 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
         if (idx >= 0) {
             expandedSearchSubject = displaySubjectSummaries[idx].subject
             highlightedSubject = displaySubjectSummaries[idx].subject
-            listState.animateScrollToItem(3 + idx)
+            listState.animateScrollToItem((if (isDnevnikOffline) 4 else 3) + idx)
             viewModel.clearPendingMarkSubjectScroll()
         } else if (selectedPeriod.id != "all") {
             selectedPeriod = allPeriodsOption
@@ -245,6 +275,13 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)
             ) {
+                if (isDnevnikOffline) {
+                    item(key = "dnevnik_offline") {
+                        DnevnikOfflineBanner(
+                            onRefresh = { viewModel.refreshData() }
+                        )
+                    }
+                }
                 // 1. GPA Hero Card (динамический средний балл за выбранный период)
                 item(key = "gpa_hero_card") {
                     Card(
@@ -384,7 +421,10 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                     StudyPeriodSelectorRow(
                         periods = periodOptions,
                         selectedPeriod = selectedPeriod,
-                        onPeriodSelected = { selectedPeriod = it }
+                        onPeriodSelected = {
+                            selectedPeriod = it
+                            if (isDnevnikMode) viewModel.selectDnevnikPeriod(it.id)
+                        }
                     )
                 }
 
@@ -426,8 +466,12 @@ fun MarksScreen(viewModel: MeshMainViewModel) {
                 if (displaySubjectSummaries.isEmpty()) {
                     item(key = "marks_empty") {
                         ru.mesh.expressive.ui.components.ExpressiveEmptyState(
-                            title = "Здесь ничего нет",
-                            subtitle = "В выбранном учебном периоде выставленных оценок нет",
+                            title = if (isDnevnikMode) "Нет оценок за период" else "Здесь ничего нет",
+                            subtitle = if (isDnevnikMode) {
+                                "В выбранном периоде оценок нет"
+                            } else {
+                                "В выбранном учебном периоде выставленных оценок нет"
+                            },
                             icon = Icons.Rounded.Inbox
                         )
                     }

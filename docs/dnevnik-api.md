@@ -24,6 +24,24 @@
 | `GET edu-groups/{group}/subjects` | 200 | массив предметов |
 | `GET persons/{person}/groups/{group}/schedules?startDate=&endDate=` | 200 | основное расписание, дни с уроками |
 | `GET edu-groups/{group}/lessons/{from}/{to}` | 200 | fallback-расписание, без времени урока |
+| `GET persons/{person}/schools/{school}/homeworks?startDate=&endDate=` | ожидается 200 | домашние задания за диапазон |
+| `GET persons/{person}/school/{school}/homeworks?startDate=&endDate=` | fallback | написание в единственном числе |
+| `GET users/me/school/{school}/homeworks?startDate=&endDate=` | fallback | если нет доступа к `persons` |
+| `GET lessons/{lesson}/tasks` | ожидается 200 | задания урока |
+| `GET tasks/{task}` | ожидается 200 | одно задание |
+| `GET works/{work}` | ожидается 200 | одна работа |
+| `GET persons/{person}/schools/{school}/marks/{from}/{to}` | ожидается 200 | оценки за диапазон |
+| `GET persons/{person}/edu-groups/{group}/marks/{from}/{to}` | fallback | оценки через группу |
+| `GET persons/{person}/reporting-periods/{period}/avg-mark` | ожидается 200 | средний балл за период |
+| `GET persons/{person}/edu-groups/{group}/final-marks` | ожидается 200 | итоговые отметки |
+| `GET marks/values` | ожидается 200 | справочник значений отметок |
+| `GET persons/{person}/lesson-log-entries?startDate=&endDate=` | ожидается 200 | посещаемость |
+
+Статусы строк «ожидается» фиксируются на устройстве через `adb logcat`
+по тегу `DnevnikApi`: в лог попадают только HTTP-статус и имена ключей
+верхнего уровня. Если эндпоинт отвечает 403/404, приложение переходит к
+следующему варианту из таблицы, а для домашних заданий — к расписанию
+`persons/{person}/groups/{group}/schedules`, подтверждённому выше.
 
 Пустой успешный ответ (например, `[]` или `{"days":[]}`) — это пустое
 состояние, а не ошибка.
@@ -214,3 +232,134 @@ teachers_str string[]     // готовые подписи учителей
 - `StudyPeriodOption.startDate/endDate` — дата из ISO-строки до `T`;
 - `isCurrent` — сегодня внутри периода;
 - пустой день недели — пустой список уроков.
+
+## Домашние задания и работы
+
+Ответ `homeworks` встречается в двух формах: контейнер дня или сразу
+работа. Модель `DnevnikHomeworkEntry` поддерживает обе; репозиторий
+выбирает форму по наличию `homeworks`/`text`.
+
+### `homeworks` → `DnevnikHomeworkEntry[]`
+
+```
+id            number
+date          string        // дата дня или работы, ISO
+homeworks     DnevnikHomework[] | null
+lesson        number        // id урока
+text          string        // описание задания
+subjectId     number
+targetDate    string        // срок сдачи, ISO
+sentDate      string | null
+type          string
+workType      string
+status        string        // Assigned / Done / ...
+markCount     number
+files         DnevnikFile[]
+oneDriveLinks DnevnikOneDriveLink[]
+```
+
+### `lessons/{lesson}/tasks` → `DnevnikTask[]`, `works/{work}` → `DnevnikWork`
+
+```
+DnevnikTask:  id, text, type, subjectId, targetDate, files, oneDriveLinks
+DnevnikWork:  id, lesson, text, subjectId, targetDate, sentDate, type,
+              workType, status, markCount, maxMarkValue, files, oneDriveLinks
+DnevnikFile:  id, name, size, url, mime
+DnevnikOneDriveLink: id, name, url, type
+```
+
+Маппинг в `HomeworkItem`:
+
+- `id` — `id` или стабильный fallback `lesson_targetDate_text`;
+- `lessonId` — `lesson`;
+- `subject` — название из `edu-groups/{group}/subjects` или `days[].subjects`;
+- `description` — `text`;
+- `date` — дата дня/урока, `dueDate`/`targetDate` — `targetDate` без `T`;
+- `rawDueDate`/`rawTargetDate` — исходный ISO;
+- `isDone` — `status` из набора `Done/Completed/Checked/Accepted`;
+- `attachments` — `files` + `oneDriveLinks`;
+- `materialsCount` — число вложений.
+
+## Оценки
+
+### `marks/{from}/{to}` → `DnevnikMark[]`
+
+`subject`, `mark` и `controlForm` приходят то объектом, то примитивом,
+поэтому в модели это `JsonElement`; разбор выполняет
+`DnevnikMarksMapper`.
+
+```
+id              number | string
+mark | value    number | string   // 2..5, «З», «ОСВ», «Н/А», «зачёт»
+weight          number            // нет — 1.0
+date            string
+createdAt       string
+subjectId       number
+subject         { id, name } | number
+topic           string
+controlFormName { name } | string
+comment         string
+isExam          boolean
+isPoint         boolean
+pointDate       string
+```
+
+Правила:
+
+- `MarkItem.value` — только 2..5; для текстовых отметок `0`;
+- `MarkItem.rawValue` — исходное значение без изменений;
+- точка («5.») даёт `value = 5`, `isPoint = true`;
+- `weight` — из ответа, иначе `1.0`;
+- `Attend/Absent/Ill/Late/Pass` — `AttendanceType`, в `MarkItem` не попадают.
+
+### `.../final-marks` → `DnevnikFinalMark[]`
+
+```
+subjectId  number
+subject    { id, name } | number
+mark|value number | string
+periodId   number
+period     { id, name } | number
+```
+
+Итоговые отметки сохраняются как `Map<subjectId, String>` и попадают в
+`SubjectSummary.finalMark` и `SubjectPeriodInfo.fixedValue`.
+
+### `reporting-periods/{period}/avg-mark` → `DnevnikAvgMark`
+
+```
+value | mark | average   number
+```
+
+Используется как необязательный серверный средний балл за период; при
+ошибке сводка считается по оценкам.
+
+### `lesson-log-entries` → `DnevnikLessonLog[]`
+
+```
+id      number
+lesson  number
+date    string
+type    string   // Present / Absent / Ill / Late / Pass
+comment string
+```
+
+### `marks/values` → `DnevnikMarkValue[]`
+
+```
+id        number
+value     string
+name      string
+shortName string
+markType  string
+```
+
+## Кэш и ошибки
+
+- `cachedDnevnikHomeworkList` — задания Дневник.ру (отдельно от МЭШ);
+- `cachedDnevnikMarks` — оценки за последний диапазон;
+- `cachedDnevnikSubjectSummaries` + `cachedDnevnikMarksPeriodId` — сводки
+  и период, к которому они относятся;
+- смена периода очищает кэш оценок;
+- при сетевой ошибке возвращается кэш и включается офлайн-плашка;
+- при 401 токен очищается, приложение возвращается на экран входа.

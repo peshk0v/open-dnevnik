@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 import ru.mesh.expressive.data.model.HomeworkAttachmentItem
 import ru.mesh.expressive.data.model.HomeworkItem
 import ru.mesh.expressive.data.model.LessonMaterialItem
+import ru.mesh.expressive.ui.components.DnevnikOfflineBanner
 import ru.mesh.expressive.ui.components.ExpressiveEmptyState
 import ru.mesh.expressive.ui.components.ExpressiveHomeworkSegmentCard
 import ru.mesh.expressive.ui.components.ExpressivePullToRefreshBox
@@ -96,6 +97,8 @@ fun HomeworkScreen(viewModel: MeshMainViewModel) {
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val hideCompletedHomework by viewModel.hideCompletedHomework.collectAsState()
     val pendingHomeworkScrollId by viewModel.pendingHomeworkScrollId.collectAsState()
+    val isDnevnikMode by viewModel.isDnevnikMode.collectAsState()
+    val isDnevnikOffline by viewModel.dnevnikOffline.collectAsState()
 
     HomeworkContent(
         homeworkList = homeworkList,
@@ -105,7 +108,9 @@ fun HomeworkScreen(viewModel: MeshMainViewModel) {
         onClearPendingScroll = { viewModel.clearPendingHomeworkScrollId() },
         onRefresh = { viewModel.refreshData() },
         onToggleHomework = { viewModel.toggleHomework(it) },
-        onOpenHomeworkDetails = { viewModel.openHomeworkDetails(it) }
+        onOpenHomeworkDetails = { viewModel.openHomeworkDetails(it) },
+        isDnevnikMode = isDnevnikMode,
+        isDnevnikOffline = isDnevnikOffline
     )
 }
 
@@ -120,7 +125,9 @@ fun HomeworkContent(
     onRefresh: () -> Unit,
     onToggleHomework: (String) -> Unit,
     onOpenHomeworkDetails: (HomeworkItem) -> Unit,
-    initialFilter: String = "На завтра"
+    initialFilter: String = "На завтра",
+    isDnevnikMode: Boolean = false,
+    isDnevnikOffline: Boolean = false
 ) {
     var filter by remember { mutableStateOf(initialFilter) }
     val filters = remember { listOf("На сегодня", "На завтра", "Все", "Прошлые", "Активные", "с ЦДЗ") }
@@ -263,7 +270,7 @@ fun HomeworkContent(
         val entryIdx = entries.indexOfFirst { it is HomeworkListEntry.Item && it.homework.id == targetId }
         if (entryIdx >= 0) {
             highlightedHomeworkId = targetId
-            listState.animateScrollToItem(2 + entryIdx)
+            listState.animateScrollToItem((if (isDnevnikOffline) 3 else 2) + entryIdx)
             onClearPendingScroll()
         } else if (filter != "Все") {
             filter = "Все"
@@ -295,6 +302,14 @@ fun HomeworkContent(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             contentPadding = PaddingValues(top = 14.dp, bottom = 120.dp)
         ) {
+            if (isDnevnikOffline) {
+                item(key = "dnevnik_offline") {
+                    DnevnikOfflineBanner(
+                        onRefresh = onRefresh,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+            }
             // 1. M3 Expressive Hero Overview Card
             item(key = "homework_hero") {
                 Card(
@@ -458,7 +473,7 @@ fun HomeworkContent(
                         else -> "Домашние задания отсутствуют"
                     }
                     ExpressiveEmptyState(
-                        title = "Здесь ничего нет",
+                        title = if (isDnevnikMode) "Нет заданий" else "Здесь ничего нет",
                         subtitle = emptySubtitle,
                         icon = if (filter == "Активные") Icons.Rounded.CheckCircleOutline else Icons.Rounded.Inbox
                     )

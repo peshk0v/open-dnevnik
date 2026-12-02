@@ -186,6 +186,10 @@ class DnevnikScheduleRepositoryTest {
         override var dnevnikCookies: String? = null
         override var cachedProfile: StudentProfile? = null
         override var cachedWeekSchedule: Map<String, List<LessonScheduleItem>>? = null
+        override var cachedDnevnikHomeworkList: List<ru.mesh.expressive.data.model.HomeworkItem>? = null
+        override var cachedDnevnikMarks: List<ru.mesh.expressive.data.model.MarkItem>? = null
+        override var cachedDnevnikSubjectSummaries: List<ru.mesh.expressive.data.model.SubjectSummary>? = null
+        override var cachedDnevnikMarksPeriodId: String? = null
         override val isDnevnikLoggedIn: Boolean
             get() = !dnevnikAccessToken.isNullOrBlank()
 

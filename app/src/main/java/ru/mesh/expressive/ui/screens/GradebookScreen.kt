@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,7 +28,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ru.mesh.expressive.data.model.StudentProfile
+import ru.mesh.expressive.data.model.StudyPeriodOption
+import ru.mesh.expressive.data.model.SubjectSummary
 import ru.mesh.expressive.data.remote.*
+import ru.mesh.expressive.ui.components.DnevnikOfflineBanner
 import ru.mesh.expressive.ui.components.ExpressiveEmptyState
 import ru.mesh.expressive.ui.components.ExpressivePullToRefreshBox
 import ru.mesh.expressive.ui.components.M3CircularWavyLoader
@@ -59,6 +63,12 @@ fun GradebookScreen(
     val isLoading by viewModel.isCollegeAttestationLoading.collectAsState()
     val error by viewModel.collegeAttestationError.collectAsState()
     val isPdfDownloading by viewModel.isAttestationPdfDownloading.collectAsState()
+    val isDnevnikMode by viewModel.isDnevnikMode.collectAsState()
+
+    if (isDnevnikMode) {
+        DnevnikGradebookContent(viewModel = viewModel, modifier = modifier)
+        return
+    }
 
     var activeCategory by remember { mutableStateOf(GradebookCategory.EXAMS_AND_TESTS) }
     var selectedYearId by remember { mutableStateOf<Int?>(null) }
@@ -122,6 +132,131 @@ fun GradebookScreen(
         onDownloadPdf = { viewModel.downloadAttestationPdf(context) },
         modifier = modifier
     )
+}
+
+@Composable
+private fun DnevnikGradebookContent(
+    viewModel: MeshMainViewModel,
+    modifier: Modifier = Modifier
+) {
+    val summaries by viewModel.dnevnikSubjectSummaries.collectAsState()
+    val periods by viewModel.dnevnikStudyPeriods.collectAsState()
+    val selectedPeriodId by viewModel.dnevnikSelectedPeriodId.collectAsState()
+    val isOffline by viewModel.dnevnikOffline.collectAsState()
+    val selected = periods.firstOrNull { it.id == selectedPeriodId }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp)
+    ) {
+        if (isOffline) {
+            item(key = "dnevnik_offline") {
+                DnevnikOfflineBanner(onRefresh = { viewModel.refreshData() })
+            }
+        }
+        if (periods.isNotEmpty()) {
+            item(key = "gradebook_periods") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(periods, key = { _, period -> period.id }) { _, period ->
+                        FilterChip(
+                            selected = period.id == selectedPeriodId,
+                            onClick = { viewModel.selectDnevnikPeriod(period.id) },
+                            label = { Text(period.shortTitle.ifBlank { period.title }) }
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "gradebook_header") {
+            Column {
+                Text(
+                    text = "Зачётная книжка",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = selected?.title.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (summaries.isEmpty()) {
+            item(key = "gradebook_empty") {
+                ExpressiveEmptyState(
+                    title = "Нет оценок за период",
+                    subtitle = "Итоговые отметки не выставлены",
+                    icon = Icons.Rounded.Inbox
+                )
+            }
+        } else {
+            itemsIndexed(
+                summaries,
+                key = { index, summary -> "${index}_${summary.subjectId}_${summary.subject}" }
+            ) { _, summary ->
+                DnevnikFinalMarkRow(summary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DnevnikFinalMarkRow(summary: SubjectSummary) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ExpressiveCardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = summary.subject,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (summary.averageMark > 0.0) {
+                    Text(
+                        text = "Средний балл: ${"%.2f".format(summary.averageMark)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            val finalMark = summary.finalMark
+            if (!finalMark.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Text(
+                        text = finalMark,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            } else {
+                Text(
+                    text = "—",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
 
 @Composable
