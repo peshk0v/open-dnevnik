@@ -72,12 +72,12 @@ cd open-dnevnik
 
 Сайт проекта: [peshk0v.github.io/open-dnevnik](https://peshk0v.github.io/open-dnevnik/).
 
-Публикация через GitHub Pages без сборки:
+Публикация через GitHub Actions:
 
 1. Откройте **Settings → Pages**.
-2. В разделе **Build and deployment** выберите **Deploy from a branch**.
-3. Укажите ветку **main** и папку **/docs**.
-4. Сохраните настройки.
+2. В разделе **Build and deployment** выберите **Source: GitHub Actions**.
+3. Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) публикует папку `/docs` при push в `main` или при ручном запуске.
+4. Jekyll и Docker не используются: на Pages загружается готовый статический артефакт.
 
 ## Ссылки
 
