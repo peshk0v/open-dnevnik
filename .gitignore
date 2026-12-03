@@ -12,10 +12,11 @@ decompiled/
 releases/
 *.apk
 *.mp4
-GEMINI.md
 update.md
 tiktok_ads.md
 .agents/
+.gigatool/
+.multitool/
 promo_*/
 *.keystore
 *.jks
