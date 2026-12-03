@@ -14,8 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.MenuOpen
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1192,6 +1196,18 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    AboutLinkRow(
+                        label = "Разработчик: peshk0v",
+                        url = "https://github.com/peshk0v/open-dnevnik"
+                    )
+                    AboutLinkRow(
+                        label = "Форк проекта mesh-expressive от ametistik1337",
+                        url = "https://github.com/ametistik1337/mesh_expressive"
+                    )
+                    AboutLinkRow(
+                        label = "Лицензия MIT",
+                        url = "https://github.com/peshk0v/open-dnevnik/blob/main/LICENSE"
+                    )
                 }
             }
         }
@@ -1527,6 +1543,45 @@ private fun SettingsSectionHeader(title: String) {
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp)
     )
+}
+
+@Composable
+private fun AboutLinkRow(
+    label: String,
+    url: String
+) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { openExternalUrl(context, url) }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(14.dp)
+        )
+    }
+}
+
+private fun openExternalUrl(context: Context, url: String) {
+    val uri = Uri.parse(url)
+    runCatching {
+        CustomTabsIntent.Builder().build().launchUrl(context, uri)
+    }.recoverCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    }
 }
 
 @Composable

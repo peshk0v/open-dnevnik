@@ -87,4 +87,5 @@ cd open-dnevnik
 
 ## Лицензия
 
-Проект распространяется по лицензии [MIT](LICENSE).
+Форк проекта [mesh-expressive](https://github.com/ametistik1337/mesh_expressive) (ametistik1337), поддерживается [peshk0v](https://github.com/peshk0v/open-dnevnik).
+Лицензия [MIT](LICENSE), оригинальное уведомление сохранено в LICENSE.
