@@ -19,6 +19,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
@@ -73,6 +75,19 @@ jobs:
           ./gradlew assembleRelease \
             -PversionName="$VERSION_NAME" \
             -PversionCode="$VERSION_CODE"
+
+      - name: Attest release APK
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify attestation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh attestation verify \
+            app/build/outputs/apk/release/app-release.apk \
+            --repo "${{ github.repository }}"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
