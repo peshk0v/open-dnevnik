@@ -66,8 +66,10 @@ import androidx.compose.ui.unit.sp
 import ru.mesh.expressive.ui.components.*
 import ru.mesh.expressive.ui.components.searchHighlight
 import ru.mesh.expressive.ui.theme.*
+import ru.mesh.expressive.data.backup.SettingsBackupManager
 import ru.mesh.expressive.ui.viewmodel.MainTab
 import ru.mesh.expressive.ui.viewmodel.MeshMainViewModel
+import ru.mesh.expressive.ui.widgets.WidgetUpdateManager
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +81,35 @@ fun SettingsScreen(
     onNavigateToAuth: () -> Unit
 ) {
     val context = LocalContext.current
+    val backupManager = remember { SettingsBackupManager(context, viewModel.sessionManager) }
+    val exportSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            backupManager.export(uri)
+                .onSuccess { count ->
+                    Toast.makeText(context, "Сохранено настроек: $count", Toast.LENGTH_SHORT).show()
+                }
+                .onFailure { error ->
+                    Toast.makeText(context, "Не удалось сохранить: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+    val importSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            backupManager.import(uri)
+                .onSuccess { count ->
+                    Toast.makeText(context, "Импортировано настроек: $count", Toast.LENGTH_SHORT).show()
+                    WidgetUpdateManager.triggerAsyncUpdate(context)
+                    (context as? android.app.Activity)?.recreate()
+                }
+                .onFailure { error ->
+                    Toast.makeText(context, "Не удалось импортировать: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
     val clipboardManager = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     val profile by viewModel.studentProfile.collectAsState()
@@ -175,7 +206,8 @@ fun SettingsScreen(
             "GENERAL" to "Общее",
             "APPEARANCE" to "Вид",
             "STUDY" to "Учёба",
-            "NOTIFICATIONS" to "Уведомления"
+            "NOTIFICATIONS" to "Уведомления",
+            "WIDGETS" to "Виджеты"
         )
     }
     var selectedSettingsTab by remember { mutableStateOf(settingsTabs.first()) }
@@ -939,6 +971,13 @@ fun SettingsScreen(
 
         } // end NOTIFICATIONS
 
+        if (selectedSettingsTab.first == "WIDGETS") {
+            widgetsSettingsItems(
+                context = context,
+                sessionManager = viewModel.sessionManager
+            )
+        } // end WIDGETS
+
         if (selectedSettingsTab.first == "GENERAL") {
         // 6. Section: Синхронизация и обновления
         item {
@@ -1039,7 +1078,35 @@ fun SettingsScreen(
             }
         }
 
-        // 7. Section: Помощь
+        // 7. Section: Резервная копия настроек
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsSectionHeader("Резервная копия настроек")
+                ExpressiveSegmentedCard(index = 0, count = 2) {
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Save,
+                        title = "Экспортировать настройки",
+                        subtitle = "Внешний вид, навигация, оценки, уведомления и виджеты",
+                        accentIcon = true,
+                        onClick = {
+                            exportSettingsLauncher.launch("dnevnik-settings-${java.time.LocalDate.now()}.json")
+                        }
+                    )
+                }
+                ExpressiveSegmentedCard(index = 1, count = 2) {
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Restore,
+                        title = "Импортировать настройки",
+                        subtitle = "Токены, cookie и данные профиля не переносятся",
+                        onClick = {
+                            importSettingsLauncher.launch(arrayOf("application/json"))
+                        }
+                    )
+                }
+            }
+        }
+
+        // 8. Section: Помощь
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsSectionHeader("Помощь")
@@ -1535,7 +1602,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSectionHeader(title: String) {
+internal fun SettingsSectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
@@ -1585,7 +1652,7 @@ private fun openExternalUrl(context: Context, url: String) {
 }
 
 @Composable
-private fun ExpressiveSegmentedCard(
+internal fun ExpressiveSegmentedCard(
     index: Int,
     count: Int,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1809,7 +1876,7 @@ private fun SnowSliderRow(
 }
 
 @Composable
-private fun SettingsToggleRow(
+internal fun SettingsToggleRow(
     icon: ImageVector,
     title: String,
     subtitle: String,

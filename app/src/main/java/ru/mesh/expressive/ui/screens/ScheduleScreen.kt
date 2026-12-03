@@ -875,6 +875,10 @@ fun DetailedLessonCard(
                                 if (lesson.room.isNotBlank() && lesson.room != "—") {
                                     append(" • ${lesson.room}")
                                 }
+                                val teacher = lesson.teacherName.trim()
+                                if (teacher.isNotBlank() && teacher != "Учитель") {
+                                    append(" • $teacher")
+                                }
                             }
                             Text(
                                 text = metaText,
@@ -999,6 +1003,17 @@ fun DetailedLessonCard(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (lesson.teacherName.isNotBlank() && lesson.teacherName != "Учитель") {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = lesson.teacherName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 

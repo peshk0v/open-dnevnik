@@ -23,6 +23,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import ru.mesh.expressive.MeshApplication
+import ru.mesh.expressive.ui.widgets.WidgetUpdateManager
 import ru.mesh.expressive.util.CollegeScheduleUtils
 import ru.mesh.expressive.data.dnevnik.DnevnikApiError
 import ru.mesh.expressive.data.dnevnik.DnevnikHomeworkRepository
@@ -582,6 +583,10 @@ class MeshMainViewModel(
         refreshDnevnikData()
     }
 
+    private fun updateWidgetsFromCache() {
+        MeshApplication.appContext?.let { WidgetUpdateManager.triggerAsyncUpdate(it) }
+    }
+
     fun refreshDnevnikData() {
         viewModelScope.launch {
             _isRefreshing.value = true
@@ -606,6 +611,7 @@ class MeshMainViewModel(
                 loadDnevnikHomework()
                 loadDnevnikMarks()
                 updateDnevnikOfflineState()
+                updateWidgetsFromCache()
             } finally {
                 _isRefreshing.value = false
             }
@@ -647,7 +653,10 @@ class MeshMainViewModel(
             _isRefreshing.value = true
             try {
                 dnevnikMarksRepository.loadSubjectSummaries(periodId)
-                    .onSuccess { _dnevnikSubjectSummaries.value = it }
+                    .onSuccess {
+                        _dnevnikSubjectSummaries.value = it
+                        updateWidgetsFromCache()
+                    }
                 updateDnevnikOfflineState()
             } finally {
                 _isRefreshing.value = false

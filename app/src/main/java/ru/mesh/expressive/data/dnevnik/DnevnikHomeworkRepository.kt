@@ -89,7 +89,7 @@ class DnevnikHomeworkRepository(
         }
 
         if (items != null) {
-            val merged = mergeDoneState(items)
+            val merged = mergeDoneState(deduplicateHomework(items))
             session.cachedDnevnikHomeworkList = merged
             _isOffline.value = false
             return Result.success(merged)
@@ -125,6 +125,43 @@ class DnevnikHomeworkRepository(
         return items.map { item ->
             if (!item.isDone && item.id in doneIds) item.copy(isDone = true) else item
         }
+    }
+
+    private fun deduplicateHomework(items: List<HomeworkItem>): List<HomeworkItem> {
+        val merged = LinkedHashMap<String, HomeworkItem>()
+        val entryIdToKey = mutableMapOf<Long, String>()
+        val lessonSubjectToKey = mutableMapOf<Pair<Long, String>, String>()
+
+        items.forEach { item ->
+            val dateKey = item.rawTargetDate.ifBlank { item.rawDueDate }.trim()
+            val entryId = item.homeworkEntryStudentId?.takeIf { it > 0L }
+            val lessonKey = item.lessonId?.takeIf { it > 0L }
+                ?.let { it to item.subject.trim().lowercase() }
+            val fallbackKey = "${item.subject}_${item.description.trim()}_$dateKey"
+
+            val existingKey = entryId?.let { entryIdToKey[it] }
+                ?: (if (entryId == null) lessonKey?.let { lessonSubjectToKey[it] } else null)
+                ?: fallbackKey
+
+            val existing = merged[existingKey]
+            if (existing == null) {
+                merged[existingKey] = item
+                if (entryId != null) entryIdToKey[entryId] = existingKey
+                if (lessonKey != null) lessonSubjectToKey.putIfAbsent(lessonKey, existingKey)
+            } else {
+                merged[existingKey] = existing.copy(
+                    lessonId = existing.lessonId ?: item.lessonId,
+                    homeworkEntryStudentId = existing.homeworkEntryStudentId ?: item.homeworkEntryStudentId,
+                    isDone = existing.isDone || item.isDone,
+                    hasDigitalTest = existing.hasDigitalTest || item.hasDigitalTest,
+                    digitalTestUrl = existing.digitalTestUrl ?: item.digitalTestUrl,
+                    materialsCount = maxOf(existing.materialsCount, item.materialsCount),
+                    materialRefs = existing.materialRefs?.takeIf { it.isNotEmpty() } ?: item.materialRefs
+                )
+                if (entryId != null) entryIdToKey[entryId] = existingKey
+            }
+        }
+        return merged.values.toList()
     }
 
     private fun parseEntries(element: JsonElement?): List<DnevnikHomeworkEntry> {

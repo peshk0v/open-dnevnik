@@ -122,6 +122,16 @@ class DnevnikScheduleRepository(
             return fail(DnevnikApiError.Parse(IllegalStateException("Dnevnik profile is not resolved")))
         }
 
+        val cachedWeek = session.cachedWeekSchedule
+        if (cachedWeek != null &&
+            session.dnevnikUserId > 0L &&
+            coversWeek(cachedWeek, start, end) &&
+            end.isBefore(today())
+        ) {
+            _isOffline.value = false
+            return Result.success(fillWeek(start, end, cachedWeek))
+        }
+
         val startStr = start.toString()
         val endStr = end.toString()
 

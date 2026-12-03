@@ -648,67 +648,89 @@ class SessionManager(context: Context) : DnevnikSessionStore {
         get() = prefs.getFloat("snow_custom_size", 1.0f)
         set(value) = prefs.edit().putFloat("snow_custom_size", value).apply()
 
+    // ======================== Home screen widgets ========================
+
+    var carouselWidgetIndex: Int
+        get() = prefs.getInt("carousel_widget_index", 0)
+        set(value) = prefs.edit().putInt("carousel_widget_index", value).apply()
+
+    var carouselWidgetDirection: Int
+        get() = prefs.getInt("carousel_widget_direction", 1)
+        set(value) = prefs.edit().putInt("carousel_widget_direction", value).apply()
+
+    var widgetWavyProgress: Boolean
+        get() = prefs.getBoolean("widget_wavy_progress", true)
+        set(value) = prefs.edit().putBoolean("widget_wavy_progress", value).apply()
+
+    var widgetLiveProgressBg: Boolean
+        get() = prefs.getBoolean("widget_live_progress_bg", true)
+        set(value) = prefs.edit().putBoolean("widget_live_progress_bg", value).apply()
+
+    var widgetShowRoom: Boolean
+        get() = prefs.getBoolean("widget_show_room", true)
+        set(value) = prefs.edit().putBoolean("widget_show_room", value).apply()
+
+    var widgetAutoTomorrow: Boolean
+        get() = prefs.getBoolean("widget_auto_tomorrow", true)
+        set(value) = prefs.edit().putBoolean("widget_auto_tomorrow", value).apply()
+
+    var widgetUseAppTheme: Boolean
+        get() = prefs.getBoolean("widget_use_app_theme", true)
+        set(value) = prefs.edit().putBoolean("widget_use_app_theme", value).apply()
+
+    var widgetTickIntervalSec: Int
+        get() = prefs.getInt("widget_tick_interval_sec", 60)
+        set(value) = prefs.edit().putInt("widget_tick_interval_sec", value).apply()
+
+    var widgetAlphaPercent: Int
+        get() = prefs.getInt("widget_alpha_percent", 100)
+        set(value) = prefs.edit().putInt("widget_alpha_percent", value).apply()
+
     // ======================== Cache Storage ========================
 
     private fun saveJson(key: String, value: Any?) {
         if (value == null) {
             prefs.edit().remove(key).apply()
         } else {
-            try {
+            runCatching {
                 val json = gson.toJson(value)
                 prefs.edit().putString(key, json).apply()
-            } catch (_: Exception) {}
+            }
         }
     }
 
-    private inline fun <reified T> getJson(key: String): T? {
+    private inline fun <reified T> getJson(key: String): T? = runCatching {
         val json = prefs.getString(key, null) ?: return null
-        return try {
-            val type = object : TypeToken<T>() {}.type
-            gson.fromJson<T>(json, type)
-        } catch (_: Exception) {
-            null
-        }
-    }
+        val type = object : TypeToken<T>() {}.type
+        gson.fromJson<T>(json, type)
+    }.getOrNull()
 
     override var cachedProfile: StudentProfile?
         get() = getJson("cached_profile")
         set(value) = saveJson("cached_profile", value)
 
     var cachedScheduleToday: List<LessonScheduleItem>?
-        get() {
+        get() = runCatching {
             val json = prefs.getString("cached_schedule_today", null) ?: return null
-            return try {
-                val type = object : TypeToken<List<LessonScheduleItem>>() {}.type
-                gson.fromJson(json, type)
-            } catch (_: Exception) {
-                null
-            }
-        }
+            val type = object : TypeToken<List<LessonScheduleItem>>() {}.type
+            gson.fromJson<List<LessonScheduleItem>>(json, type)
+        }.getOrNull()
         set(value) = saveJson("cached_schedule_today", value)
 
     var cachedScheduleTomorrow: List<LessonScheduleItem>?
-        get() {
+        get() = runCatching {
             val json = prefs.getString("cached_schedule_tomorrow", null) ?: return null
-            return try {
-                val type = object : TypeToken<List<LessonScheduleItem>>() {}.type
-                gson.fromJson(json, type)
-            } catch (_: Exception) {
-                null
-            }
-        }
+            val type = object : TypeToken<List<LessonScheduleItem>>() {}.type
+            gson.fromJson<List<LessonScheduleItem>>(json, type)
+        }.getOrNull()
         set(value) = saveJson("cached_schedule_tomorrow", value)
 
     override var cachedWeekSchedule: Map<String, List<LessonScheduleItem>>?
-        get() {
+        get() = runCatching {
             val json = prefs.getString("cached_week_schedule", null) ?: return null
-            return try {
-                val type = object : TypeToken<Map<String, List<LessonScheduleItem>>>() {}.type
-                gson.fromJson(json, type)
-            } catch (_: Exception) {
-                null
-            }
-        }
+            val type = object : TypeToken<Map<String, List<LessonScheduleItem>>>() {}.type
+            gson.fromJson<Map<String, List<LessonScheduleItem>>>(json, type)
+        }.getOrNull()
         set(value) = saveJson("cached_week_schedule", value)
 
     var cachedHomeworkList: List<HomeworkItem>?
@@ -812,15 +834,11 @@ class SessionManager(context: Context) : DnevnikSessionStore {
         set(value) = saveJson("cached_college_attestations", value)
 
     var cachedEventsFeed: List<FeedEventItem>?
-        get() {
+        get() = runCatching {
             val json = prefs.getString("cached_events_feed", null) ?: return null
-            return try {
-                val type = object : TypeToken<List<FeedEventItem>>() {}.type
-                gson.fromJson(json, type)
-            } catch (_: Exception) {
-                null
-            }
-        }
+            val type = object : TypeToken<List<FeedEventItem>>() {}.type
+            gson.fromJson<List<FeedEventItem>>(json, type)
+        }.getOrNull()
         set(value) = saveJson("cached_events_feed", value)
 
     // --- Настройки уведомлений об оценках ---
@@ -981,6 +999,23 @@ class SessionManager(context: Context) : DnevnikSessionStore {
             .remove("server_rounding_limit_4")
             .remove("server_rounding_limit_5")
             .apply()
+    }
+
+    internal fun settingsValue(key: String): Any? = prefs.all[key]
+
+    internal fun restoreSettingsValue(key: String, value: Any?) {
+        val editor = prefs.edit()
+        when (value) {
+            null -> editor.remove(key)
+            is Boolean -> editor.putBoolean(key, value)
+            is Int -> editor.putInt(key, value)
+            is Long -> editor.putLong(key, value)
+            is Float -> editor.putFloat(key, value)
+            is String -> editor.putString(key, value)
+            is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            else -> return
+        }
+        editor.apply()
     }
 
     fun clear() {
